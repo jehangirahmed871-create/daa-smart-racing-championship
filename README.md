@@ -1,7 +1,7 @@
-# Smart Racing Championship - Member 1 (Navigator) module
+# Smart Racing Championship
 
-Graph model, scalar cost model + presets, BFS, DFS, Dijkstra, A*, checkpoint-ordered
-route planning, Algorithm-Lab step hooks, tests and Experiments 1-2.
+Member 1 supplies the Navigator, Route Planner screen and Experiments 1–2.
+Member 2 supplies the single-racer headless engine, fuel and nitro rules, event queue and recovery.
 Python 3.10+, standard library only (matplotlib optional for charts, pygame-ce for the GUI).
 Windows: use `py` instead of `python`, run everything from INSIDE the smart_racing folder, and
 install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
@@ -12,6 +12,44 @@ install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
     python -m experiments.exp2_dijkstra_astar                           # Experiment 2
     python -m experiments.graphgen                                      # rewrite data/*.json
     python -m gui.route_planner [data/sample_circuit.json]              # Route Planner screen (needs pygame-ce)
+
+## Member 2 headless race
+
+Run these commands from the repository root with Python 3.10 or newer. The race engine uses the standard library.
+
+```bash
+python3 -m race data/demo_race.json --boost-at-start --trace
+python3 -m race data/demo_race.json --time-limit 2 --trace
+python3 -m unittest discover -s tests -t . -p 'test_m2_*.py'
+```
+
+The small demo exercises all six event types. The first command completes two laps in 47.50 simulated seconds. The second reaches the deadline while waiting for the starting road to reopen. The larger `data/sample_circuit.json` demonstrates fuel exhaustion. Even its cheapest approach to checkpoint 4 from Start or a station requires at least 58.53 fuel, and the cheapest way out to Finish or a station costs another 58.53.
+
+### Fuel and nitro
+
+- Each racer starts with 100 fuel and one nitro charge. The tank holds 1,000 tenths (1,001 possible fuel levels including empty). Use `race.resources` for the planner's fuel arithmetic. The engine uses the graph's difficulty-adjusted consumption, applies any boost to the affected distance, then rounds the cost up to a tenth once per road.
+- `race.move(edge_id)` checks direction, road status and fuel for the whole traversal before departure. It uses the entry conditions until arrival. A timeout mid-road charges only for distance covered and records the last reached vertex.
+- `race.refuel(units)` buys up to 40 units once per visit to an active station, within the tank's free capacity. A positive purchase takes five simulated seconds. A sale accepted before an outage completes, and an interrupted stop delivers no fuel. The single-racer demo takes the maximum available purchase at each eligible station.
+- `race.activate_nitro()` spends one charge for four seconds of up to 1.5× speed and 2× fuel per distance covered under boost. Boost time also elapses during waiting and pit stops. Speed caps apply during boost. Entering an active pickup adds one charge up to a maximum of three. A full racer leaves the pickup available.
+
+### Events and recovery
+
+Use a fresh Navigator per race and share `race.nav` with its consumers. A circuit JSON can contain an optional `events` array. Each entry supplies `at` (simulated seconds), `kind`, and `target` (edge or vertex ID). Optional `value` and `duration` fields configure the effect. The same fields work in `race.events.schedule(...)`, which returns a cancellable event ID.
+
+| Priority | Kind | Value | Default lifetime |
+|---|---|---|---|
+| 1 | `road_blockage` | True blocks an edge. False clears a persistent blockage. | Until cleared |
+| 2 | `shortcut` | True opens the gate. False closes it. A separate blockage still prevents entry. | Until reversed |
+| 3 | `oil_spill` | Severity 1–4, default 2. Adds difficulty, an obstacle penalty of severity/4, and a travel-time factor of 1 + 0.1 × severity. | 20 s |
+| 4 | `speed_restriction` | Travel-time factor above 1, default 1.5. A factor of 2 caps speed at half normal. | 15 s |
+| 5 | `fuel_station` | False suspends service. True makes it available. | 30 s |
+| 6 | `nitro_booster` | Activates one pickup at the target vertex. | Until collected or 25 s |
+
+The counted min-heap orders entries by time, then priority, then insertion sequence. An expiry has its own sequence and removes its originating effect by ID. For concurrent road effects, the strongest difficulty penalty, obstacle penalty and speed cap apply independently over the baseline. Temporary blockages accumulate. The latest active availability or gate command controls its service or gate. Consuming a pickup clears its current stock, so old expiries cannot respawn it.
+
+`cancel(id)` marks a pending activation in constant expected time. Its heap slot remains occupied until it reaches the top. Each heap push or pop takes O(log n). The Algorithm Lab can use `events.batches_until(time)` to step through the same batches as the engine and inspect `events.heap` for operation counts.
+
+All events at a timestamp apply before a departure or an arrival pickup. Changes during movement or a paid stop cause the engine to reconsider the route at the next decision. It first tries the Navigator's preferred leg to the next required checkpoint, Finish or lap return. If fuel is insufficient, it searches for another affordable path including active stations. A stranded racer previews pending batches on a private copy of the track and queue, then waits only for a change that enables progress or for an unaffordable boost to expire. Waiting counts toward the race limit. Exhausted recovery and timeouts produce an explicit DNF. The trace records route choices, reroutes, waits, stops, arrivals and the result.
 
 ## Layout
     common/       counters.py (agreed counter format), heap.py (counted min-heap, shared),

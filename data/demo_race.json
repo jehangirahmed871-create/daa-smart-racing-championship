@@ -1,0 +1,25 @@
+{
+  "vertices": [
+    {"id": 0, "type": "Start", "x": 0, "y": 0},
+    {"id": 1, "type": "FuelStation", "x": 40, "y": 0},
+    {"id": 2, "type": "Checkpoint", "checkpointOrder": 1, "x": 80, "y": 20},
+    {"id": 3, "type": "NitroPickup", "active": false, "x": 80, "y": 60},
+    {"id": 4, "type": "Finish", "x": 0, "y": 60}
+  ],
+  "edges": [
+    {"id": 0, "from": 0, "to": 1, "distance": 40, "baseTime": 4, "fuelCost": 12, "difficulty": 1, "directed": true},
+    {"id": 1, "from": 1, "to": 2, "distance": 50, "baseTime": 4, "fuelCost": 9, "difficulty": 2, "directed": true},
+    {"id": 2, "from": 1, "to": 2, "distance": 45, "baseTime": 2, "fuelCost": 7, "difficulty": 2, "directed": true, "isShortcut": true, "status": "Blocked"},
+    {"id": 3, "from": 2, "to": 3, "distance": 40, "baseTime": 2, "fuelCost": 4, "difficulty": 1, "directed": true},
+    {"id": 4, "from": 3, "to": 4, "distance": 80, "baseTime": 6, "fuelCost": 6, "difficulty": 2, "directed": true},
+    {"id": 5, "from": 4, "to": 0, "distance": 60, "baseTime": 4, "fuelCost": 4, "difficulty": 1, "directed": true}
+  ],
+  "events": [
+    {"at": 0, "kind": "road_blockage", "target": 0, "duration": 3},
+    {"at": 2, "kind": "fuel_station", "target": 1, "duration": 4},
+    {"at": 5, "kind": "shortcut", "target": 2, "value": true, "duration": 12},
+    {"at": 5, "kind": "oil_spill", "target": 1},
+    {"at": 5, "kind": "speed_restriction", "target": 3},
+    {"at": 9, "kind": "nitro_booster", "target": 3}
+  ]
+}
