@@ -1,0 +1,190 @@
+"""Four racers sharing one track, clock, event queue and pickup inventory."""
+from dataclasses import dataclass
+from graph import Navigator, loadGraph
+from race.clock import road_arrival
+from race.engine import Race
+from race.events import EventQueue
+from race.opponents import Advice, RacingLines, advise
+from race.resources import (STOP_SECONDS, TANK, FUEL_SCALE, Traversal,
+                            available_purchase, fuel_detour)
+
+
+@dataclass(frozen=True)
+class Decision:
+    edge: int | None = None
+    purchase: int = 0
+    reason: str = ""
+    detour_cost: int = 0
+    recovery: tuple = ()
+    advice: Advice | None = None
+
+
+class Driver(Race):
+    def __init__(self, grid, racer_id, strategy):
+        super().__init__(grid.nav, grid.laps, grid.limit, on_step=grid.on_step)
+        self.events = grid.events
+        self.grid = grid
+        self.id = racer_id
+        self.strategy = strategy
+        self.remaining_budget = grid.budget
+        self.recovery = ()
+        self.recovery_version = -1
+
+    def _emit(self, op, **fields):
+        super()._emit(op, racer=self.id, strategy=self.strategy, **fields)
+
+    def decide(self, nav):
+        graph = nav.graph
+        current = self.current_vertex
+        if self.returning:
+            target = graph.start_id
+        elif self.checkpoint_index < len(self.checkpoints):
+            target = self.checkpoints[self.checkpoint_index].id
+        else:
+            target = graph.finish_id
+        buy = available_purchase(graph, current, self.fuel_ticks, self._bought_here)
+        if self.strategy != "player" and buy and self.fuel_ticks < TANK // 4:
+            return Decision(purchase=buy, reason="fuel below 25%")
+        if self.recovery and graph.version == self.recovery_version:
+            return Decision(self.recovery[0], buy, "fuel recovery", recovery=self.recovery)
+        reason = self.strategy
+        if self.strategy == "player":
+            path = (nav.shortestPath(current, target) if self.returning else nav.planRoute(self))
+            if not path.edges:
+                return Decision(reason="no reachable route")
+            tail = []
+            if path.found and (self.returning or len(self.lap_times) + 1 < self.laps):
+                if not self.returning:
+                    tail.extend(nav.shortestPath(graph.finish_id, graph.start_id).edges)
+                tail.extend(nav.planRouteFrom(graph.start_id).edges)
+            advice = advise(self, nav, self.grid.lines, path.edges, self.remaining_budget,
+                            self.grid.planner, tail)
+            if advice.fuel_plan is not None:
+                return Decision(advice.edges[0], advice.fuel_plan.purchases[0],
+                                "resource plan", advice.first_detour_cost, advice=advice)
+            eid = path.edges[0]
+        elif self.strategy == "minDistance":
+            path = nav.shortestPath(current, target, preset="Distance")
+            if not path.edges:
+                return Decision(reason="no reachable route")
+            eid = path.edges[0]
+        else:
+            eid = self.grid.lines.authored_edge(graph, current, self.strategy)
+            if eid is None:
+                if current in self.grid.lines.main or current in self.grid.lines.continuation:
+                    return Decision(reason="authored road unavailable")
+                # Rejoin the course after a fuel recovery detour.
+                path = nav.shortestPath(current, target)
+                if not path.edges:
+                    return Decision(reason="no reachable route")
+                eid = path.edges[0]
+        trip = Traversal.enter(graph.edge(eid), 0)
+        if trip.fuel_used(trip.duration) <= self.fuel_ticks:
+            return Decision(eid, reason=reason)
+        # Emergency recovery is identical across strategies, including a stop
+        # above the routine 25% threshold when the next road cannot be entered.
+        recovery = fuel_detour(graph, current, target, self.fuel_ticks, self._bought_here)
+        if recovery:
+            return Decision(recovery[0], buy, "fuel recovery", recovery=tuple(recovery))
+        return Decision(reason="insufficient fuel")
+
+    def _leg(self, nav, now):
+        # Race._recovery_time probes this same decision on future track snapshots.
+        decision = self.decide(nav)
+        return ([decision] if decision.edge is not None or decision.purchase else []), decision.reason
+
+
+@dataclass
+class Action:
+    kind: str
+    due: float
+    edge: int | None = None
+    trip: Traversal | None = None
+    start: float = 0
+    purchase: int = 0
+
+
+class GridRace:
+    def __init__(self, circuit, laps=2, time_limit=None, planner="dp", budget=10, on_step=None):
+        if planner not in ("dp", "greedy") or type(budget) is not int or budget < 0:
+            raise ValueError("Choose dp or greedy and a nonnegative integer budget")
+        self.nav = Navigator(loadGraph(circuit))
+        self.lines = RacingLines(self.nav.graph, circuit["racing"])
+        self.events = EventQueue(self.nav)
+        for event in circuit.get("events", []):
+            self.events.schedule(**event)
+        self.laps, self.limit = laps, time_limit
+        self.planner, self.budget, self.on_step = planner, budget, on_step
+        self.cars = [Driver(self, i, s) for i, s in enumerate(
+            ("player", "fixedRoute", "shortcut", "minDistance"))]
+        self.limit = self.cars[0].time_limit
+        self.now = 0.0
+        self.actions = {}
+
+    def _dispatch(self, car):
+        decision = car.decide(self.nav)
+        if self.on_step and decision.advice:
+            a = decision.advice
+            car._emit("advice", method=self.planner, pickups=a.pickups, detour_seconds=a.cost,
+                      benefit=a.benefit, planned_stop_seconds=a.fuel_plan.stop_time,
+                      purchase_now=decision.purchase / FUEL_SCALE)
+        if decision.purchase:
+            self.actions[car.id] = Action("pit", self.now + STOP_SECONDS, purchase=decision.purchase)
+        elif decision.edge is None:
+            due = car._recovery_time()
+            if due is None:
+                car._end("DNF", decision.reason)
+                return
+            car._emit("wait", until=due, reason=decision.reason)
+            self.actions[car.id] = Action("wait", due)
+        else:
+            edge = self.nav.graph.edge(decision.edge)
+            trip = Traversal.enter(edge, car.boost_remaining)
+            if edge.is_blocked or not edge.can_leave(car.current_vertex) or trip.fuel_used(trip.duration) > car.fuel_ticks:
+                raise ValueError("Driver chose an illegal departure")
+            car.recovery = decision.recovery[1:]
+            car.recovery_version = self.nav.graph.version
+            car.remaining_budget -= decision.detour_cost
+            car._emit("depart", edge=edge.id, reason=decision.reason)
+            self.actions[car.id] = Action("drive", road_arrival(self.now, trip.duration),
+                                          edge.id, trip, self.now)
+
+    def _complete(self, car, action):
+        if action.kind == "drive":
+            before = len(car.lap_times)
+            car._arrive(car.graph.edge(action.edge), action.trip.fuel_used(action.trip.duration))
+            if len(car.lap_times) != before:
+                car.remaining_budget = self.budget
+        elif action.kind == "pit":
+            car.fuel_ticks += action.purchase
+            car._bought_here = True
+            car._emit("refuel", purchased=action.purchase / FUEL_SCALE, fuel=car.fuel)
+
+    def run(self):
+        while any(car.result is None for car in self.cars):
+            for batch in self.events.batches_until(self.now):
+                if self.on_step:
+                    self.on_step(dict(time=batch[0].at, op="events", batch=batch))
+            for car in self.cars:  # lower ID wins simultaneous pickup arrivals
+                if car.result is None:
+                    car.elapsed = self.now
+                action = self.actions.get(car.id)
+                if action and action.due == self.now:
+                    self._complete(car, self.actions.pop(car.id))
+            for car in self.cars:
+                if car.result is not None:
+                    continue
+                action = self.actions.get(car.id)
+                if self.now == self.limit:
+                    if action and action.kind == "drive":
+                        car.fuel_ticks -= action.trip.fuel_used(self.now - action.start)
+                    car._end("DNF", "time limit")
+                    self.actions.pop(car.id, None)
+                elif action is None:
+                    self._dispatch(car)
+            if self.actions:
+                times = [a.due for a in self.actions.values()]
+                times.extend(t for t in (self.events.next_time, self.limit) if t is not None)
+                self.now = min(times)
+        return sorted(self.cars, key=lambda c: (
+            c.result.status != "finished", -len(c.lap_times), -c.checkpoint_index, c.result.elapsed, c.id))

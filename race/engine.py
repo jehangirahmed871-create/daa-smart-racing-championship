@@ -131,10 +131,14 @@ class Race:
             self.fuel_ticks -= trip.fuel_used(self.elapsed - departure)
             self._end("DNF", "time limit")
             return
+        self._arrive(edge, cost)
+
+    def _arrive(self, edge, cost):
+        """Commit an arrival after the track events at this timestamp."""
         self.fuel_ticks -= cost
         self.current_vertex = edge.other(self.current_vertex)
         self._bought_here = False
-        self._emit("arrive", edge=edge_id, fuel=self.fuel)
+        self._emit("arrive", edge=edge.id, fuel=self.fuel)
         if (self.nitro_charges < MAX_NITRO
                 and self.graph.vertex(self.current_vertex).type == NITRO_PICKUP
                 and self.events.collect_pickup(self.current_vertex)):

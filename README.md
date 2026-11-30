@@ -1,7 +1,7 @@
 # Smart Racing Championship
 
 Member 1 supplies the Navigator, Route Planner screen and Experiments 1–2.
-Member 2 supplies the single-racer headless engine, fuel and nitro rules, event queue and recovery.
+Member 2 supplies the headless race engine, opponent strategies, resource planners and race events.
 Python 3.10+, standard library only (matplotlib optional for charts, pygame-ce for the GUI).
 Windows: use `py` instead of `python`, run everything from INSIDE the smart_racing folder, and
 install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
@@ -14,6 +14,44 @@ install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
     python -m gui.route_planner [data/sample_circuit.json]              # Route Planner screen (needs pygame-ce)
 
 ## Member 2 headless race
+
+### Four-racer championship circuits
+
+Run from the repository root. The headless player follows the selected resource planner. Each entry in the standings includes its strategy, result, race time and remaining fuel.
+
+```bash
+python3 -m race data/harbor_loop.json --grid --trace
+python3 -m race data/ridge_pass.json --grid --planner greedy --budget 10
+python3 -m race data/orchard_run.json --grid --laps 3
+python3 -m unittest tests.test_m2_grid tests.test_m2_planners -v
+```
+
+Harbor Loop, Ridge Pass and Orchard Run each have ten ordered checkpoints, a return road, four stations, three pickup branches, a dead-end spur, two designated shortcuts and additional cross-track connections. Their geometry, connections and travel costs differ. Each file opens directly in the Route Planner.
+
+The four cars use one clock and one mutable track. At each timestamp the engine applies the entire event batch, resolves arrivals by racer ID (including who collects a shared pickup), then makes new departure decisions. Each departure keeps its entry conditions until arrival. Finishers rank by time and ID. Unfinished entries rank by completed laps, checkpoint progress, time and ID.
+
+| Driver | Route and pit decisions |
+|---|---|
+| Player (headless) | Follows Navigator and resource advice, recalculated at decision vertices. The planner assumes unboosted travel. |
+| Fixed route | Follows the authored main route. When a main road closes, uses its listed detour if available, otherwise applies waiting and recovery. |
+| Shortcut | Takes the first open designated shortcut at its entrance, falling back to the main route when closed. |
+| Minimum distance | Queries Navigator with the Distance preset to the next required checkpoint, Finish or Start. |
+
+The opponents buy up to 40 units at the first available station reached on their route below 25% fuel. For the distance driver this is the nearest eligible station ahead along its chosen route. A racer stranded by fuel can use the shared emergency refuelling search. Opponents conserve nitro in this headless policy.
+
+For replacement circuits, supply the normal graph JSON plus the `racing` object shown in the three files. `main` lists edge IDs in driving order for one simple cycle from Start through the checkpoints and Finish back to Start. `shortcuts` lists designated edge IDs in preference order, oriented from their authored entrance to their exit. A `detours` entry replaces one main edge with a directed sequence of legal roads that rejoins at the same endpoint. A `pickups` entry adds the pickup vertex ID and integer benefit to the same branch format. Branch interiors are distinct. The engine checks connectivity and checkpoint order when loading these routes.
+
+### Resource planning
+
+Pickup cost is the extra driving time of a branch under current road conditions, rounded up to whole seconds. Benefit is the circuit author's utility score. The player starts each lap with the CLI detour budget. Starting a chosen branch spends its quoted cost. Advice accounts for free nitro slots, active pickups, road closures and fuel feasibility. Predictions use the current track snapshot. Future events and other cars collecting pickups trigger new decisions. Trace lines marked `advice` show the selected pickup IDs, benefit, detour seconds, planned stop time and immediate purchase.
+
+The 0/1 Knapsack table maximizes benefit and reconstructs item IDs. Unconstrained selection uses O(mB) time and space for m pickups and budget B. When inventory limits selection to k items it uses O(mB(k+1)). Greedy takes free positive-benefit pickups first and then sorts by descending benefit/cost, breaking ties by ID, in O(m log m) time. With the statement's budget of 10, greedy takes A for 30 while DP takes B+C for 48.
+
+Refuelling DP starts at the racer's actual fuel and tracks the fewest paid stops per reachable fuel level along the fixed route. For each departure it tries skipping the purchase or buying the maximum legal amount. Every positive purchase costs the same five seconds and carrying extra fuel has no penalty, so a full legal purchase dominates a smaller positive purchase at that stop. Parent states reconstruct purchases in tenths of fuel. For L roads and capacity C tenths this takes O(LC) time and reconstruction space. Planning includes the following lap when available, since a car needs fuel after crossing Finish. An infeasible detour selection falls back to the baseline route and its fuel plan. The planner optimizes purchases on the supplied route.
+
+The Algorithm Lab can step through `pickup_steps` and `refuel_steps` in `race/planner.py`. Gameplay runs those same generators to completion with emission disabled. The results include state counts.
+
+### Single-racer demo
 
 Run these commands from the repository root with Python 3.10 or newer. The race engine uses the standard library.
 
