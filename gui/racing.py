@@ -57,7 +57,12 @@ class RacingScreen:
                 self.message = f"Round complete. Press Enter for {upcoming}."
             else:
                 winner = self.leaders[0]
-                self.message = f"Champion: {NAMES[winner.racer_id]} with {winner.total_points} points."
+                if len(self.circuits) > 1:
+                    self.message = f"{NAMES[winner.racer_id]} wins the championship with {winner.total_points} points."
+                elif any(row.status == "finished" for row in self.round_results):
+                    self.message = f"{NAMES[winner.racer_id]} wins the race."
+                else:
+                    self.message = "Race complete. All drivers DNF."
 
     def _record(self, step):
         if step["op"] == "events":
@@ -133,8 +138,14 @@ class RacingScreen:
             except ValueError as error:
                 self.message = str(error)
         elif event.key == pygame.K_w and self.grid.awaiting_player:
-            self.grid.player_wait()
-            self.message = "Waiting for a usable road or resource."
+            try:
+                self.grid.player_wait()
+                if self.grid.cars[0].result:
+                    self.message = "No recoverable route."
+                else:
+                    self.message = "Waiting for a usable road or resource."
+            except ValueError as error:
+                self.message = str(error)
         elif event.key == pygame.K_TAB:
             self.speed = 2.0 if self.speed == 8.0 else self.speed * 2
         return None
@@ -214,7 +225,10 @@ class RacingScreen:
             self.label(surface, f"{NAMES[i]}  {status}", x+(i%2)*154, 177+(i//2)*25, 19, COLORS[i])
 
         self.label(surface, f"Championship top {self.k}", x, 248, 28)
-        pts_label = "Confirmed points" if self.round_results else "Projected points"
+        if self.round_results or not self.grid.has_progress:
+            pts_label = "Confirmed points"
+        else:
+            pts_label = "Projected points"
         self.label(surface, f"{pts_label}    K changes list size", x, 277, 18, (168, 186, 207))
         for place, entry in enumerate(self.leaders, 1):
             y = 305 + (place - 1) * 24
@@ -230,11 +244,14 @@ class RacingScreen:
         else:
             self.label(surface, "Choose road", x, 425, 26)
             options = self.choices()
-            for i, edge in enumerate(options[:6]):
-                dest = edge.other(player.current_vertex)
-                marker = ">" if i == self.selected % len(options) else " "
-                self.label(surface, f"{marker} Road {edge.id} to {dest}  fuel {edge.effective_fuel:.1f}",
-                           x, 458+i*23, 20)
+            if options:
+                selected = self.selected % len(options)
+                start = max(0, selected - 5)
+                for i, edge in enumerate(options[start:start+6], start):
+                    dest = edge.other(player.current_vertex)
+                    marker = ">" if i == selected else " "
+                    self.label(surface, f"{marker} Road {edge.id} to {dest}  fuel {edge.effective_fuel:.1f}",
+                               x, 458+(i-start)*23, 20)
         for i, line in enumerate(self.feed):
             self.label(surface, line[:36], x, 612+i*23, 19, (168, 186, 207))
         self.label(surface, self.message, 18, self.size[1]-49, 21, (246, 205, 115))

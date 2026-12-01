@@ -24,13 +24,26 @@ python -m experiments.exp4_event_queue
 
 Each command checks correctness, performs a warm-up, measures seven runs per case and writes CSVs to `experiments/results/`. With matplotlib installed it also generates a chart. Use `--output-dir` for a fresh run if you want to keep the published measurements, or `--help` to change the seed, sizes or repeat count. See the [experiment report with tables and charts](report/member2_experiments.md).
 
-## Member 2 headless race
-
-### Four-racer championship circuits
+## Member 2 racing
 
 ### Racing Screen
 
-From the repository root, run `python -m gui.racing data/harbor_loop.json` with pygame-ce installed. The screen draws four moving cars on the shared circuit. At each intersection the player chooses an outgoing road with the arrow keys and confirms with Enter. R buys the maximum legal amount at an active station, Space activates one nitro charge, W waits until a scheduled change permits progress, Tab changes playback speed, and Esc exits. The right panel shows time, lap, required checkpoint, fuel, nitro, road choices and event notifications. The game clock pauses while the player chooses a road. Opponents, event scheduling, pit stops and shared pickups use the same GridRace implementation as the headless CLI.
+From the repository root, run either mode with pygame-ce installed.
+
+```bash
+python -m gui.racing data/harbor_loop.json
+python -m gui.racing --championship
+```
+
+Championship mode plays Harbor Loop, Ridge Pass and Orchard Run in order. Each race defaults to two laps. Add `--laps 1` for a shorter demo. Press Enter between rounds to keep your score and move to the next circuit.
+
+At each intersection the player chooses an outgoing road with the arrow keys and confirms with Enter. R buys the maximum legal amount at an active station, Space activates one nitro charge, W waits for a usable road or resource, Tab changes playback speed, and Esc exits. The game clock pauses while the player chooses a road. Opponents, event scheduling, pit stops and shared pickups use the same `GridRace` implementation as the headless CLI.
+
+The right panel displays the championship top three by default. Press K to cycle through list sizes from one to four. At the start it shows points carried in from earlier rounds. As drivers reach checkpoints or receive results, it projects points from their positions. It confirms the points once every driver finishes or receives a DNF. DNFs receive zero points and there are zero bonus points.
+
+The dashboard can import `Championship`, `ranking_key` and `top_k` from `race.standings`. Call `championship.record(round_number, grid)` after a completed race to get the classified results. For confirmed leaders, pass `championship.entries.values()` to `top_k(entries, k)`. Sort with `key=ranking_key, reverse=True` for the same full order. To repeat the heap comparison, run `python -m experiments.live_top_k --output-dir /tmp/racing-top-k`. [Member 2 report](report/member2_race_and_analytics.md)
+
+### Four-racer headless races
 
 Run from the repository root. The headless player follows the selected resource planner. Each entry in the standings includes its strategy, result, race time and remaining fuel.
 

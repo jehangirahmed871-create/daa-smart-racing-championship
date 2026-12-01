@@ -90,6 +90,10 @@ class Driver(Race):
 
     def _leg(self, nav, now):
         # Race._recovery_time probes this same decision on future track snapshots.
+        if self.strategy == "player" and self.grid.manual_player:
+            # The human can boost. Check the legal route with the boost still
+            # active at the previewed time, as in the single-racer simulation.
+            return super()._leg(nav, now)
         decision = self.decide(nav)
         return ([decision] if decision.edge is not None or decision.purchase else []), decision.reason
 
@@ -164,6 +168,8 @@ class GridRace:
         car = self.cars[0]
         due = car._recovery_time()
         if due is None:
+            if car._leg(self.nav, self.now)[0]:
+                raise ValueError("No change to wait for. You can drive or refuel.")
             car._end("DNF", "no recoverable route")
         else:
             car._emit("wait", until=due, reason="player")
@@ -256,6 +262,10 @@ class GridRace:
     @property
     def complete(self):
         return all(car.result is not None for car in self.cars)
+
+    @property
+    def has_progress(self):
+        return any(car.checkpoint_index or car.lap_times or car.result is not None for car in self.cars)
 
     def race_order(self):
         """Classify finishers, then running cars by progress, then DNFs."""

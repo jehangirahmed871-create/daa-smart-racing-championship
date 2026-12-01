@@ -32,12 +32,12 @@ def top_k(entries, k):
         return []
     heap = MinHeap()  # The weakest retained racer is at the root.
     for index, entry in enumerate(entries):
-        candidate = (ranking_key(entry), -index, entry)
+        key = ranking_key(entry)
         if len(heap) < k:
-            heap.push(candidate)
-        elif candidate > heap.peek():
+            heap.push((key, -index, entry))
+        elif key > heap.peek()[0]:
             heap.pop()
-            heap.push(candidate)
+            heap.push((key, -index, entry))
     leaders = []
     while heap:
         leaders.append(heap.pop()[2])
@@ -91,8 +91,8 @@ class Championship:
         """Return standings including this race's provisional classification."""
         if race_id in self.rounds:
             return self.entries.values()
-        if all(not car.checkpoint_index and not car.lap_times and car.result is None for car in grid.cars):
-            # At the starting line show the points brought into this round.
+        if not grid.has_progress:
+            # Before the first checkpoint show the totals brought into this round.
             entries = self.entries.copy()
             for car in grid.cars:
                 entries.setdefault(car.id, ChampionshipEntry(car.id))
