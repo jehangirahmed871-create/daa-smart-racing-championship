@@ -240,7 +240,10 @@ All screenshots were taken from the running program (`py -m gui.route_planner da
 |---|---|
 | `m1_route_planner_lakeside_oval_2_to_17.png` | Lakeside Oval, vertex 2 → 17: the optimal Balanced route (cost 2.5458, distance 930, 11 roads), which is also the fewest-roads route, compared with 3 alternatives (cost 2.6819 to 2.8741), and the counters (33 expanded, 37 relaxed, 71 heap ops) |
 | `m1_route_planner_twin_peaks_6_to_20.png` | Twin Peaks, vertex 6 → 20: optimal cost 2.0989 (977 distance, 10 roads) against 3 alternatives (2.3384 to 2.6220); 13 alternatives found within the documented limits |
+| `m1_route_planner_hairpin_drop_bfs_vs_optimal.png` | Hairpin Drop, Start → checkpoint 5 with the reachable checkpoints overlay (0 unreachable): the cheapest route (Dijkstra, cost 1.4039, 11 roads) differs from the fewest-roads BFS route (cost 1.4611, 10 roads), so BFS minimises the number of roads, not cost |
+| `m1_route_planner_hairpin_drop_astar_same_cost.png` | the same query with A*: same route and the same cost (1.4039), with 19 expanded vertices instead of 27 (22 relaxations instead of 29, 43 heap operations instead of 58) |
 | `m1_route_planner_twin_peaks_full_lap.png` | Twin Peaks lap mode: a checkpoint-ordered plan through checkpoints 1 to 10, then the finish (cost 3.7853, 19 roads, 0 unreachable checkpoints) |
+| `m1_route_planner_twin_peaks_full_lap_safety.png` | Twin Peaks full lap from Start under Safety: a longer lap (distance 2105, 21 roads, cost 3.6222) than the 1986.6 lap that Balanced, Speed and Economy choose (Challenge 2) |
 | `m1_route_planner_twin_peaks_road_27_closed.png` | Twin Peaks, vertex 1 → 20 after right-clicking road 27 closed: the route is recalculated at once (cost 1.9066, 9 roads) and no longer uses road 27 |
 | `m1_route_planner_hairpin_drop_full_lap_economy.png` | Hairpin Drop lap mode under the Economy preset (weights d0.20 t0.10 f0.55 r0.05 o0.10): cost 4.3247, 27 roads, fuel 65.1 |
 
