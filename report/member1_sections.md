@@ -234,20 +234,22 @@ recovery policy (wait, reroute or DNF).
 
 ### Route Planner on the team circuits (screenshots in `report/screenshots/`)
 
+All screenshots were taken from the running program (`py -m gui.route_planner data/<circuit>.json`).
+
 | File | Shows |
 |---|---|
-| `m1_route_planner_lakeside_oval_start_to_cp5.png` | Start → checkpoint 5: optimal route, BFS row and 3 alternatives with distance, time, fuel and exact cost; reachable checkpoints highlighted |
-| `m1_route_planner_twin_peaks_start_to_cp5.png` | the same view on Twin Peaks (the optimal route is also the fewest-roads route) |
-| `m1_route_planner_hairpin_drop_start_to_cp5.png` | Hairpin Drop, where the fewest-roads (BFS) route costs 1.4611 and the optimal Dijkstra route costs 1.4039, so BFS does not minimise cost |
-| `m1_route_planner_twin_peaks_road_closed_recalculated.png` | road 8 on the optimal route is closed; the route is recalculated at once (cost 1.9064 → 3.1105) and no longer uses road 8 |
-| `m1_route_planner_hairpin_drop_full_lap_economy.png` | full checkpoint-ordered lap plan under the Economy preset |
+| `m1_route_planner_lakeside_oval_2_to_17.png` | Lakeside Oval, vertex 2 → 17: the optimal Balanced route (cost 2.5458, distance 930, 11 roads), which is also the fewest-roads route, compared with 3 alternatives (cost 2.6819 to 2.8741), and the counters (33 expanded, 37 relaxed, 71 heap ops) |
+| `m1_route_planner_twin_peaks_6_to_20.png` | Twin Peaks, vertex 6 → 20: optimal cost 2.0989 (977 distance, 10 roads) against 3 alternatives (2.3384 to 2.6220); 13 alternatives found within the documented limits |
+| `m1_route_planner_twin_peaks_full_lap.png` | Twin Peaks lap mode: a checkpoint-ordered plan through checkpoints 1 to 10, then the finish (cost 3.7853, 19 roads, 0 unreachable checkpoints) |
+| `m1_route_planner_twin_peaks_road_27_closed.png` | Twin Peaks, vertex 1 → 20 after right-clicking road 27 closed: the route is recalculated at once (cost 1.9066, 9 roads) and no longer uses road 27 |
+| `m1_route_planner_hairpin_drop_full_lap_economy.png` | Hairpin Drop lap mode under the Economy preset (weights d0.20 t0.10 f0.55 r0.05 o0.10): cost 4.3247, 27 roads, fuel 65.1 |
 
 ---
 
 ## Testing (Member 1)
 
 `python -m unittest discover -s tests -t . -p "test_m1_*.py" -v` runs **78 tests, all passing**
-(screenshot: `report/screenshots/01_tests_78_passing.png`).
+(screenshots: `report/screenshots/m1_tests_78_passing_part1.png` to `_part3.png`).
 
 | Spec 9.1 item | Test(s) |
 |---|---|
