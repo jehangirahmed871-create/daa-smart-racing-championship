@@ -7,3 +7,15 @@ sample_circuit.json,Balanced,0.21291,0.21361,0.22258,0.14825
 sample_circuit.json,Speed,0.21291,0.21361,0.22258,0.14825
 sample_circuit.json,Economy,0.21291,0.21361,0.22258,0.14825
 sample_circuit.json,Safety,0.21291,0.21361,0.22258,0.14825
+circuit_1_lakeside_oval.json,Balanced,0.55138,0.55362,0.48974,0.51385
+circuit_1_lakeside_oval.json,Speed,0.55138,0.55362,0.48974,0.51385
+circuit_1_lakeside_oval.json,Economy,0.55138,0.55362,0.48974,0.51385
+circuit_1_lakeside_oval.json,Safety,0.55138,0.55362,0.48974,0.51385
+circuit_2_twin_peaks.json,Balanced,0.16268,0.16435,0.15017,0.1348
+circuit_2_twin_peaks.json,Speed,0.16268,0.16435,0.15017,0.1348
+circuit_2_twin_peaks.json,Economy,0.16268,0.16435,0.15017,0.1348
+circuit_2_twin_peaks.json,Safety,0.16268,0.16435,0.15017,0.1348
+circuit_3_hairpin_drop.json,Balanced,0.15432,0.17313,0.17428,0.04122
+circuit_3_hairpin_drop.json,Speed,0.15432,0.17313,0.17428,0.04122
+circuit_3_hairpin_drop.json,Economy,0.15432,0.17313,0.17428,0.04122
+circuit_3_hairpin_drop.json,Safety,0.15432,0.17313,0.17428,0.04122

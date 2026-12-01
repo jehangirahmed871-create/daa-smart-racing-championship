@@ -27,7 +27,8 @@ from graph.cost import PRESETS, Weights
 from graph.routing import dijkstra, plan_route, route_metrics
 from graph.traversal import alternative_routes
 
-CIRCUITS = ("demo_presets.json", "sample_circuit.json")
+CIRCUITS = ("demo_presets.json", "sample_circuit.json", "circuit_1_lakeside_oval.json",
+            "circuit_2_twin_peaks.json", "circuit_3_hairpin_drop.json")
 STEPS = 20
 
 
@@ -65,10 +66,12 @@ def main():
             if lap is not None:
                 row.update({"lap_found": lap.found, "lap_cost": round(lap.cost, 5),
                             "lap_distance": round(lap.distance, 2), "lap_time": round(lap.time, 2),
-                            "lap_fuel": round(lap.fuel, 2), "lap_edges": len(lap.edges)})
+                            "lap_fuel": round(lap.fuel, 2), "lap_edges": len(lap.edges),
+                            "lap_route": "-".join(map(str, lap.edges))})
             presets_rows.append(row)
         distinct = len({tuple(r.edges) for r in chosen.values()})
-        print(f"{fname}: {distinct} distinct Start->Finish routes across the 4 presets")
+        laps = {r["lap_route"] for r in presets_rows if r["circuit"] == fname and "lap_route" in r}
+        print(f"{fname}: {distinct} distinct Start->Finish routes, {len(laps)} distinct full-lap plans across the 4 presets")
         for p, r in chosen.items():
             cross = {"circuit": fname, "route_of": p}
             for q in PRESETS:
@@ -89,9 +92,16 @@ def main():
                 prev = key
         # ---- Part C: Pareto front of enumerated routes ------------------
         alts = alternative_routes(g, s, t, main_edges=(), max_routes=50)
-        routes = [list(x.edges) for x in alts.routes]
         swept = {row["route_edges"] for row in sweep_rows if row["circuit"] == fname}
         swept |= {"-".join(map(str, r.edges)) for r in chosen.values()}
+        # candidate set = bounded enumeration + every route some weighting chose, so the
+        # Pareto test is never fooled by the enumeration limit missing the optimum
+        routes, seen = [], set()
+        for edges in [list(x.edges) for x in alts.routes] + [list(map(int, k.split("-"))) for k in sorted(swept) if k]:
+            key = "-".join(map(str, edges))
+            if key not in seen:
+                seen.add(key); routes.append(edges)
+        truncated = alts.truncated
         crit = [criteria(g, e) for e in routes]
         keys = ("distance", "time", "fuel", "difficulty_x_dist", "obstacle")
         for i, (edges, c) in enumerate(zip(routes, crit)):
@@ -103,7 +113,7 @@ def main():
         n_par = sum(1 for r in pareto_rows if r["circuit"] == fname and r["pareto_optimal"])
         n_miss = sum(1 for r in pareto_rows if r["circuit"] == fname and r["pareto_optimal"]
                      and not r["chosen_by_some_weighting"])
-        print(f"  enumerated {len(routes)} routes, {n_par} Pareto-optimal, "
+        print(f"  {len(routes)} candidate routes (enumeration truncated: {truncated}), {n_par} Pareto-optimal, "
               f"{n_miss} Pareto-optimal routes never chosen by any swept weighting")
     for name, rows in (("ch2_presets.csv", presets_rows), ("ch2_cross_costs.csv", cross_rows),
                        ("ch2_sweep.csv", sweep_rows), ("ch2_pareto.csv", pareto_rows)):

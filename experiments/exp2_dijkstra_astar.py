@@ -30,13 +30,17 @@ from graph import CostModel, loadGraph
 from graph.routing import astar, dijkstra
 
 PRESET_LIST = ("Balanced", "Speed", "Economy", "Safety", "Distance")
+# hand-made sample + the three team circuits built by Member 3's generator
+CIRCUITS = ("sample_circuit.json", "circuit_1_lakeside_oval.json",
+            "circuit_2_twin_peaks.json", "circuit_3_hairpin_drop.json")
 
 
 def instances(sizes, densities, seed):
     for density in densities:
         for n in sizes:
             yield f"grid-{density}", make_grid_graph(n, density, seed)
-    yield "sample_circuit", loadGraph(os.path.join(ROOT, "data", "sample_circuit.json"))
+    for name in CIRCUITS:
+        yield name.replace(".json", ""), loadGraph(os.path.join(ROOT, "data", name))
 
 
 def main():

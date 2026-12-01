@@ -83,9 +83,11 @@ router all call the same function, `CostModel.edge_cost`. A unit test
 (`test_costs_non_negative_and_displayed_equals_optimised`) checks this.
 
 **Presets pick different routes.** On `data/demo_presets.json` the four presets choose four
-different Start → Finish routes (Challenge 2 below). On `data/sample_circuit.json` the full-lap
-plan under Economy uses an 11-edge route (1323.7 distance, 186.92 fuel) while the other presets
-use a 12-edge route (1350.0 distance, 1151.9 time).
+different Start → Finish routes (Challenge 2 below). On the team circuits the full checkpoint-
+ordered lap also changes with the preset: on **Twin Peaks** Safety picks a longer 2105.1-unit lap (lower difficulty/obstacle cost),
+while the other three presets take the 1986.6-unit lap, and on **Hairpin
+Drop** Speed and Economy take a 25-road lap (1541.8) while Balanced and Safety take a 26-road
+lap (1597.0).
 
 ---
 
@@ -230,6 +232,16 @@ recovery policy (wait, reroute or DNF).
 | Track validator (Member 3) | `bfs`, `reachability`, `deadEnds`, `alternativeRoutes`, `planRoute` | ordered-checkpoint reachability, at least 2 routes, lap return |
 | Algorithm Lab (Member 3) | `bfsSteps`, `dfsSteps`, `dijkstraSteps`, `astarSteps`, `planRouteSteps` | step-by-step view using the **same** generator the gameplay functions run to completion |
 
+### Route Planner on the team circuits (screenshots in `report/screenshots/`)
+
+| File | Shows |
+|---|---|
+| `m1_route_planner_lakeside_oval_start_to_cp5.png` | Start → checkpoint 5: optimal route, BFS row and 3 alternatives with distance, time, fuel and exact cost; reachable checkpoints highlighted |
+| `m1_route_planner_twin_peaks_start_to_cp5.png` | the same view on Twin Peaks (the optimal route is also the fewest-roads route) |
+| `m1_route_planner_hairpin_drop_start_to_cp5.png` | Hairpin Drop, where the fewest-roads (BFS) route costs 1.4611 and the optimal Dijkstra route costs 1.4039, so BFS does not minimise cost |
+| `m1_route_planner_twin_peaks_road_closed_recalculated.png` | road 8 on the optimal route is closed; the route is recalculated at once (cost 1.9064 → 3.1105) and no longer uses road 8 |
+| `m1_route_planner_hairpin_drop_full_lap_economy.png` | full checkpoint-ordered lap plan under the Economy preset |
+
 ---
 
 ## Testing (Member 1)
@@ -324,60 +336,92 @@ linearly in V + E for sparse, medium and dense graphs.
 **Objective.** Compare Dijkstra and A* on the same instances and cost model: runtime, expanded
 vertices, relaxed edges, heap operations and final path cost.
 
-**Input.** Jittered-grid road networks (`make_grid_graph`, edge length = straight line ×
-1.0–1.4, so the coordinates are valid for the heuristic) with V ∈ {200, 500, 1000, 2000, 4000}
-at sparse and medium density, plus the hand-made `sample_circuit.json` (18 vertices,
-24 edges). There are 8 seeded random (source, target) pairs per graph (7 on the sample circuit
-after removing s = t), and every pair is run under the 5 cost models (4 presets + Distance).
-That gives **435 Dijkstra/A* comparisons**.
+**Input.** Two groups of graphs:
+* *Scaling set*: jittered-grid road networks (`make_grid_graph`, edge length = straight line ×
+  1.0–1.4, so the coordinates are valid for the heuristic) with V ∈ {200, 500, 1000, 2000, 4000}
+  at sparse and medium density.
+* *Game circuits*: the three team circuits from Member 3's generator,
+  `circuit_1_lakeside_oval` (37 vertices, 44 roads), `circuit_2_twin_peaks` (37, 44) and
+  `circuit_3_hairpin_drop` (37, 42), plus the hand-made `sample_circuit` (18, 24). Their
+  coordinates and costs are documented in the JSON files.
+
+There are 8 seeded random (source, target) pairs per graph (7 on the sample circuit after
+removing s = t), and every pair is run under the 5 cost models (4 presets + Distance). That
+gives **555 Dijkstra/A* comparisons** in total, 120 of them on the three team circuits.
 
 **Procedure.** First a correctness pass (A* cost vs Dijkstra cost), then for each pair and
 algorithm one warm-up run and 5 timed runs. The counters are deterministic; the time is the
 mean of the 5 runs. Timing includes heap and label initialisation and excludes graph and
-cost-model construction.
+cost-model construction. Same machine and environment as Experiment 1.
 
-**Correctness.** A* returned the same optimal cost as Dijkstra in **435 of 435** comparisons
+**Correctness.** A* returned the same optimal cost as Dijkstra in **555 of 555** comparisons
 (`cost_mismatches = 0` in every row of `exp2_summary.csv`).
 
-**Results** (mean over the pairs; full data in `exp2_summary.csv` and `exp2_raw.csv`, chart
-`exp2_expanded.png`):
+**Results: scaling set** (mean over 8 pairs; chart `exp2_expanded.png`):
 
-| Graph | V | Preset | h ratio | Dijkstra expanded | A* expanded | Dijkstra ms | A* ms | A* fewer/equal/more |
-|---|---|---|---|---|---|---|---|---|
-| grid-sparse | 4000 | Distance | 0.00483 | 1712.6 | 504.8 | 26.87 | 14.24 | 8/0/0 |
-| grid-sparse | 4000 | Balanced | 0.00237 | 1728.2 | 798.2 | 29.85 | 19.94 | 8/0/0 |
-| grid-sparse | 4000 | Safety | 0.00063 | 1824.8 | 1249.0 | 29.09 | 26.38 | 8/0/0 |
-| grid-medium | 4000 | Distance | 0.00370 | 1749.5 | 392.5 | 59.71 | 19.92 | 8/0/0 |
-| grid-medium | 4000 | Balanced | 0.00180 | 1783.4 | 714.1 | 44.00 | 25.82 | 8/0/0 |
-| grid-medium | 4000 | Safety | 0.00048 | 1827.5 | 1028.8 | 88.27 | 69.09 | 8/0/0 |
-| grid-sparse | 200 | Safety | 0.00071 | 117.1 | 99.1 | 2.23 | 2.53 | 8/0/0 |
-| sample_circuit | 18 | Balanced | 0.00203 | 10.0 | 6.7 | 0.163 | 0.174 | 7/0/0 |
-| sample_circuit | 18 | Safety | 0.00055 | 11.4 | 10.0 | 0.205 | 0.221 | 5/2/0 |
+| Graph | V | Preset | h ratio | Dijkstra expanded | A* expanded | saving |
+|---|---|---|---|---|---|---|
+| grid-sparse | 4000 | Distance | 0.00483 | 1712.6 | 504.8 | 71 % |
+| grid-sparse | 4000 | Balanced | 0.00237 | 1728.2 | 798.2 | 54 % |
+| grid-sparse | 4000 | Safety | 0.00063 | 1824.8 | 1249.0 | 32 % |
+| grid-medium | 4000 | Distance | 0.00370 | 1749.5 | 392.5 | 78 % |
+| grid-medium | 4000 | Balanced | 0.00180 | 1783.4 | 714.1 | 60 % |
+| grid-medium | 4000 | Safety | 0.00048 | 1827.5 | 1028.8 | 44 % |
+
+A* expanded fewer vertices for all 400 grid comparisons. Its mean runtime at V = 4000 was
+lower for every preset except sparse Safety (25.1 ms vs 21.0 ms).
+
+**Results: game circuits** (mean over 8 pairs; full data in `exp2_summary.csv`, raw in `exp2_raw.csv`):
+
+| Circuit | Preset | Dijkstra expanded | A* expanded | Dijkstra ms | A* ms | A* fewer/equal/more |
+|---|---|---|---|---|---|---|
+| Lakeside Oval | Balanced | 17.6 | 11.8 | 0.127 | 0.141 | 8/0/0 |
+| Lakeside Oval | Distance | 17.6 | 8.4 | 0.171 | 0.131 | 8/0/0 |
+| Lakeside Oval | Safety | 16.0 | 14.4 | 0.123 | 0.138 | 7/1/0 |
+| Twin Peaks | Balanced | 17.2 | 11.6 | 0.115 | 0.122 | 8/0/0 |
+| Twin Peaks | Distance | 17.0 | 9.6 | 0.173 | 0.152 | 8/0/0 |
+| Twin Peaks | Safety | 17.5 | 16.5 | 0.250 | 0.287 | 6/2/0 |
+| Hairpin Drop | Balanced | 21.5 | 14.5 | 0.198 | 0.153 | 8/0/0 |
+| Hairpin Drop | Distance | 21.8 | 12.5 | 0.140 | 0.135 | 8/0/0 |
+| Hairpin Drop | Safety | 23.0 | 19.4 | 0.161 | 0.218 | 7/1/0 |
+| sample circuit | Balanced | 10.0 | 6.7 | 0.107 | 0.106 | 7/0/0 |
+| sample circuit | Safety | 11.4 | 10.0 | 0.102 | 0.131 | 5/2/0 |
+
+Across all 5 presets on the three team circuits, A* expanded fewer vertices in 116 of 120
+comparisons and the same number in 4, and never more.
 
 **When A* expands fewer, equal or more vertices.**
-* **Fewer.** This was the most common result on the grid networks. The saving depends directly
-  on how tight the heuristic is. The Distance preset has the largest cost-per-length ratio, so
-  A* expanded 70–78 % fewer vertices at V = 4000. Safety's cost is dominated by difficulty
-  and obstacles, which straight-line distance cannot bound well, so its ratio is about 8×
-  smaller and the saving drops to roughly 30–45 %.
-* **Equal.** On the small sample circuit, 5 of the 35 pair–preset combinations expanded the same
-  number of vertices. With a weak heuristic, or a target close to the source or to the left of
-  the search frontier, A* explores the same set Dijkstra does.
-* **More.** No case occurred in the 435 runs, and this is expected. Our heuristic is
+* **Fewer.** This was the most common result. The saving depends directly on how tight the
+  heuristic is. The Distance preset has the largest cost-per-length ratio, so A* saved 70–78 %
+  of the expansions on the large grids and 43–52 % on the game circuits. Safety's cost is
+  dominated by difficulty and obstacles, which straight-line distance cannot bound well, so its
+  ratio is about 7–8× smaller and the saving drops to 32–44 % on the grids and 6–16 % on the
+  circuits.
+* **Equal.** This happened 9 times in total, all on the small game tracks (4 on the team
+  circuits, all under Safety, and 5 on the sample circuit). With a weak heuristic, or a target close to the source, A* explores the same set
+  that Dijkstra does.
+* **More.** No case occurred in the 555 runs, and this is expected. Our heuristic is
   consistent, so A* expands only vertices with f < C\* plus ties at f = C\*. Every such vertex
   also has g < C\*, so Dijkstra expands it too; A* can only expand more through tie-breaking.
   With an admissible but **inconsistent** heuristic, A* can expand more. In the 4-vertex example
   in `test_inconsistent_but_admissible_heuristic_still_optimal`, A* expands 5 vertices
   (1 reopening, 11 heap ops) against Dijkstra's 4 (10 heap ops), and both find cost 1.25.
-* **Runtime vs expansions.** Fewer expansions do not always mean less time. On tiny graphs, and
-  with Safety's weak heuristic (for example sparse V = 200, Safety: 2.53 ms for A* vs 2.23 ms for
-  Dijkstra), the extra square root per relaxation costs more than the expansions it saves.
+* **Runtime vs expansions.** On the 37-vertex game circuits both algorithms finish in about
+  0.1–0.3 ms, so the saved expansions are worth little. A* is sometimes slower there,
+  especially under Safety (for example Hairpin Drop, 0.218 vs 0.161 ms), because every
+  relaxation also computes a square root for the heuristic. The advantage only shows clearly
+  on large maps.
 
-**Limitations.** Each graph has only 8 random pairs, and timings are Python wall-clock times.
-The heuristic ratio is a global minimum, so one cheap, long edge weakens it for the whole map.
-**Conclusion.** Both algorithms are optimal on every tested instance. A* is the better choice
-for the Distance, Speed, Balanced and Economy presets on larger maps. For Safety on small
-circuits, Dijkstra is just as good.
+**Limitations.** Each graph has only 8 random pairs, and timings are Python wall-clock times
+with run-to-run noise of about ±20 % (the grid timings moved by that much between two full
+runs, while the counters were identical). The heuristic ratio is a global minimum, so one
+cheap, long edge weakens it for the whole map.
+
+**Conclusion.** Both algorithms are optimal on every tested instance, including all three game
+circuits. During a race, the game circuits are small enough that either algorithm re-plans a
+full lap in well under a millisecond. A* is the better choice for larger maps under the
+Distance, Speed, Balanced and Economy presets; for Safety on small circuits, Dijkstra is just
+as good. The game uses Dijkstra by default, and the Route Planner can switch to A* (key A).
 
 ---
 
@@ -397,9 +441,23 @@ same comparison live (keys 1–4 switch presets).
 | Safety | 0-2-5 | 140 | 140 | 50.0 | 140 |
 
 Each route costs least under its own preset (the diagonal of `ch2_cross_costs.csv`). For
-example, the Speed route costs 0.923 under Speed but 1.294 under Economy. On the sample circuit,
-the Economy full-lap plan uses a different 11-edge route (1323.7 distance, 186.92 fuel) from the
-12-edge route the other presets choose.
+example, the Speed route costs 0.923 under Speed but 1.294 under Economy.
+
+**Full checkpoint-ordered lap on the team circuits** (`planRoute` from Start through checkpoints
+1–10 to Finish, from `ch2_presets.csv`):
+
+| Circuit | Balanced | Speed | Economy | Safety | Distinct laps |
+|---|---|---|---|---|---|
+| Lakeside Oval | 1659.7 / 19 roads | same | same | same | 1 |
+| Twin Peaks | 1986.6 / 21 | 1986.6 / 21 | 1986.6 / 21 | **2105.1 / 21** | 2 |
+| Hairpin Drop | 1597.0 / 26 | **1541.8 / 25** | **1541.8 / 25** | 1597.0 / 26 | 2 |
+| sample circuit | 1350.0 / 12 | 1350.0 / 12 | **1323.7 / 11** | 1350.0 / 12 | 2 |
+
+(distance / number of roads). On Lakeside Oval one lap is best under every preset: its
+alternatives are both longer and harder, so no weighting prefers them. That is a property of the
+track, and it is still a valid result, because a scalarised optimum has to change only when the
+trade-off actually exists. The Route Planner screenshot `m1_route_planner_hairpin_drop_full_lap_economy.png`
+shows the Economy lap.
 
 **How changing the weights changes the route.** We move the weights linearly from one preset
 to another, w(α) = (1 − α)·w_P + α·w_Q with α from 0 to 1 in steps of 0.05, and record the
@@ -411,9 +469,11 @@ the same even though its cost changes smoothly.
 **Limitations of a single weighted scalar cost.**
 1. *Only supported Pareto routes can be found.* Minimising a weighted sum returns only routes
    on the convex hull of the Pareto front. A balanced compromise route that lies in a
-   non-convex dent of the front is never chosen by **any** weights. Our enumeration
-   (`ch2_pareto.csv`) found that every Pareto-optimal route was reachable on these two circuits,
-   but this is a property of these tracks, not a guarantee.
+   non-convex dent of the front is never chosen by **any** weights. On our five test tracks,
+   `ch2_pareto.csv` compares the bounded DFS enumeration plus every route a weighting chose, and
+   finds every Pareto-optimal route among the chosen ones. This is a property of these tracks,
+   not a guarantee. (On Lakeside Oval the enumeration stopped at its 50-route limit, so that
+   check covers only part of the route set.)
 2. *Weights are not intuitive.* Because of normalisation, a weight of 0.6 on time does not mean
    "time is 60 % of what matters". The effect depends on the reference maxima. Changing
    D_ref by adding one very long road changes every route decision.
