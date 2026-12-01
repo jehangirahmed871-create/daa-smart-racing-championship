@@ -1,0 +1,15 @@
+candidate,source,attempt,rejectedAt,reason
+k=1 nearest-neighbour candidates,generator,0,connectivity,"candidate graph has 13 components: Kruskal would build a spanning forest, not one tree"
+k=1 nearest-neighbour candidates,generator,1,connectivity,"candidate graph has 13 components: Kruskal would build a spanning forest, not one tree"
+k=1 nearest-neighbour candidates,generator,2,connectivity,"candidate graph has 13 components: Kruskal would build a spanning forest, not one tree"
+only 14 ring points,generator,0,lap,longest fundamental cycle has only 18 vertices (need 20)
+only 14 ring points,generator,1,lap,longest fundamental cycle has only 17 vertices (need 20)
+only 14 ring points,generator,2,lap,longest fundamental cycle has only 18 vertices (need 20)
+Lakeside Oval with checkpoint 5 cut off,validator,,all-reachable,unreachable: [9]
+Lakeside Oval with checkpoint 5 cut off,validator,,ordered-checkpoints,"leg (8, 9) unreachable in the directed graph"
+Lakeside Oval with checkpoint 5 cut off,validator,,two-routes,no ordered lap route at all
+Lakeside Oval with checkpoint 5 cut off,validator,,fuel-plan,no lap route to test
+Twin Peaks with main road 3 one-way backwards,validator,,racing-lines,main route is not a simple directed lap at edge 3
+Hairpin Drop without fuel stations,validator,,minimum-content,no fuel station
+Hairpin Drop without fuel stations,validator,,fuel-plan,Balanced lap plan: runs dry on road 18 (2 laps)
+data/sample_circuit.json,validator,,fuel-plan,Balanced lap plan: runs dry on road 5 (2 laps)

@@ -1,0 +1,4 @@
+circuit,file,shape,seed,attempts,rejectedAttempts,vertices,roads,candidateRoads,mstWeight,lapVertices,fuelStations,extraRoads,stageA_nodes,stageA_backtracks,stageA_prunes,stageB_nodes,stageB_backtracks,stageB_prunes,valid
+Lakeside Oval,circuit_1_lakeside_oval.json,oval,11,1,0,37,44,71,2238.3,29,5,2,245,26,"{""capacity"": 38, ""checkpoint-spacing"": 3, ""occupied"": 31, ""shortcut-interior"": 85, ""station-spacing"": 46}",13,0,"{""branch-distinct"": 3, ""bridge"": 1, ""obstacle-spacing"": 2}",True
+Twin Peaks,circuit_2_twin_peaks.json,peanut,22,1,0,37,44,68,2510.5,30,6,2,92,1,"{""occupied"": 5, ""shortcut-interior"": 23, ""station-spacing"": 46}",10,0,"{""branch-distinct"": 3}",True
+Hairpin Drop,circuit_3_hairpin_drop.json,teardrop,33,1,0,37,42,72,1983.9,27,4,0,66,7,"{""capacity"": 4, ""occupied"": 3, ""shortcut-interior"": 26, ""station-spacing"": 11}",17,0,"{""branch-distinct"": 3, ""bridge"": 2, ""obstacle-spacing"": 5}",True

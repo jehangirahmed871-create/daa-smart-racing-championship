@@ -89,3 +89,61 @@ Candidates shown with distance, time, fuel, the exact scalar cost and counters: 
 * planRoute plans ONE lap: current vertex -> checkpoint k -> ... -> last checkpoint -> Finish.
   If a leg is unreachable: found=False, failed_leg=(from,to) -> Member 2 applies the recovery rule.
   Call it again from the racer's current vertex after each batch of same-time events.
+
+---
+
+# Member 3 (Architect): track generation, ranking, championship, menu, dashboard, Lab
+
+Start the whole game from the repository root (Windows: `py` instead of `python`):
+
+    python main.py                                                      # Main Menu (needs pygame-ce)
+
+## Run
+    python -m unittest discover -s tests -t . -p "test_m3_*.py" -v     # 57 Member 3 tests
+    python -m unittest discover -s tests -t . -p "test_*.py"            # every test
+    python -m trackgen.circuits                                         # regenerate + validate data/circuit_*.json
+    python -m experiments.exp5_sorting_topk                             # Experiment 5 (add --quick for a smoke run)
+    python -m experiments.challenge1_trackgen                           # Challenge 1 (+ rejected candidates)
+    python -m gui.menu                                                  # same as main.py
+
+## Layout (Member 3)
+    championship/ comparator.py (THE total order of Section 4.6, counted), scoring.py (points table,
+                  RaceResult / ChampionshipEntry / Season, classification), sorting.py (Merge, Quick,
+                  Heap Sort + Lab step generators), topk.py (size-k heap, heapify+k pops)
+    trackgen/     mst.py (Kruskal + union-find), backtracking.py (generic solver with pruning
+                  counters), geometry.py (crossings, Tarjan bridges), generator.py (MST backbone ->
+                  lap -> shortcuts -> backtracking placement -> validate, retry limit 25),
+                  validator.py (playability checks via Member 1's Navigator), circuits.py (3 circuits)
+    data/         circuit_1_lakeside_oval.json, circuit_2_twin_peaks.json, circuit_3_hairpin_drop.json
+    gui/          menu.py (Main Menu), dashboard.py + dashboard_state.py, algorithm_lab.py +
+                  lab_state.py, ui.py (shared drawing helpers)
+    experiments/  exp5_sorting_topk.py, challenge1_trackgen.py (results in experiments/results/)
+    report/       member3_sections.md
+    tests/        test_m3_ranking.py, test_m3_trackgen.py, test_m3_screens.py
+
+## Circuit files (data/circuit_*.json)
+Same format as `sample_circuit.json` (loadGraph validates it) plus three optional keys:
+`name`; `racing` (main lap edge ids in driving order, shortcut ids, one detour branch, two nitro
+pickup branches, the format the race engine's RacingLines reads); `events` (4 scripted events in
+the race engine's `EventQueue.schedule` format); `generator` (seed, attempt and backtracking
+statistics). Each circuit: 37 vertices, 42-44 roads, 10 ordered checkpoints, 2 one-way shortcuts,
+4-6 fuel stations on the lap, 2 nitro pickups, a dead-end spur, 3 obstacle roads, one-way detour
+roads, and several cycles. All pass every validator check.
+
+## API for teammates
+    from championship import Comparator, rank, top_k, Season, classify, from_round_rows
+    rank(entries, "merge" | "quick" | "heap")      # SortResult (list) + .stats (comparisons, ms)
+    top_k(entries, k)                              # size-k heap, identical to rank(entries)[:k]
+    from_round_rows(rows)                          # race engine RoundResult rows -> RaceResult
+    Season().record(race_id, results); Season().entries()   # standings rows to rank
+
+    from trackgen.validator import validate        # validate(path | dict).ok / .summary() / .table()
+    from trackgen.generator import CircuitSpec, generate
+
+## Rules frozen by Member 3
+* Points 25 18 15 12 10 8 6 4 2 1 (places 1-10), DNF / unfinished = 0 points but still classified
+  (after finishers, by laps, checkpoints, elapsed time, racer ID). No bonus points
+  (`FASTEST_LAP_BONUS = 0`; if enabled it goes to the fastest finisher).
+* Comparator: more points, more wins, lower position sum, lower best fastest lap (none = worst),
+  lower racer ID. Used by all three sorts, top-k and the dashboard.
+* Quick Sort pivot: middle element, Dijkstra three-way partition, smaller side first.

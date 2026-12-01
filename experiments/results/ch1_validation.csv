@@ -1,0 +1,31 @@
+circuit,check,passed,detail
+Lakeside Oval,format,True,"37 vertices, 44 roads, 1 start, 1 finish, checkpoint orders 1..10"
+Lakeside Oval,minimum-content,True,"10 checkpoints, 2 shortcuts, cycle, 5 dead-end vertices, 5 fuel stations, 2 nitro pickups"
+Lakeside Oval,all-reachable,True,every vertex reachable from Start
+Lakeside Oval,ordered-checkpoints,True,"lap plan of 19 roads, 11 legs"
+Lakeside Oval,lap-return,True,Finish -> Start in 2 roads
+Lakeside Oval,no-trap,True,no directed traps
+Lakeside Oval,two-routes,True,11 of 11 legs have an alternative route (>= 2 distinct ordered lap routes)
+Lakeside Oval,fuel-plan,True,"2 laps on the racing main line: 10 stops, lowest fuel 78.1/100"
+Lakeside Oval,racing-lines,True,"main lap of 29 roads, 2 shortcuts"
+Lakeside Oval,event-targets,True,"4 events, all targets valid, closures survivable"
+Twin Peaks,format,True,"37 vertices, 44 roads, 1 start, 1 finish, checkpoint orders 1..10"
+Twin Peaks,minimum-content,True,"10 checkpoints, 2 shortcuts, cycle, 3 dead-end vertices, 6 fuel stations, 2 nitro pickups"
+Twin Peaks,all-reachable,True,every vertex reachable from Start
+Twin Peaks,ordered-checkpoints,True,"lap plan of 21 roads, 11 legs"
+Twin Peaks,lap-return,True,Finish -> Start in 1 roads
+Twin Peaks,no-trap,True,no directed traps
+Twin Peaks,two-routes,True,11 of 11 legs have an alternative route (>= 2 distinct ordered lap routes)
+Twin Peaks,fuel-plan,True,"2 laps on the racing main line: 12 stops, lowest fuel 79.3/100"
+Twin Peaks,racing-lines,True,"main lap of 30 roads, 2 shortcuts"
+Twin Peaks,event-targets,True,"4 events, all targets valid, closures survivable"
+Hairpin Drop,format,True,"37 vertices, 42 roads, 1 start, 1 finish, checkpoint orders 1..10"
+Hairpin Drop,minimum-content,True,"10 checkpoints, 2 shortcuts, cycle, 7 dead-end vertices, 4 fuel stations, 2 nitro pickups"
+Hairpin Drop,all-reachable,True,every vertex reachable from Start
+Hairpin Drop,ordered-checkpoints,True,"lap plan of 26 roads, 11 legs"
+Hairpin Drop,lap-return,True,Finish -> Start in 1 roads
+Hairpin Drop,no-trap,True,no directed traps
+Hairpin Drop,two-routes,True,11 of 11 legs have an alternative route (>= 2 distinct ordered lap routes)
+Hairpin Drop,fuel-plan,True,"2 laps on the racing main line: 8 stops, lowest fuel 79.7/100"
+Hairpin Drop,racing-lines,True,"main lap of 27 roads, 2 shortcuts"
+Hairpin Drop,event-targets,True,"4 events, all targets valid, closures survivable"
