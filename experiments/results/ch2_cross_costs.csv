@@ -1,0 +1,9 @@
+circuit,route_of,cost_under_Balanced,cost_under_Speed,cost_under_Economy,cost_under_Safety
+demo_presets.json,Balanced,0.94214,1.12929,0.95786,0.44714
+demo_presets.json,Speed,1.12,0.92286,1.29429,1.02286
+demo_presets.json,Economy,1.00971,1.24886,0.80886,0.64886
+demo_presets.json,Safety,1.28571,1.67143,1.38571,0.37143
+sample_circuit.json,Balanced,0.21291,0.21361,0.22258,0.14825
+sample_circuit.json,Speed,0.21291,0.21361,0.22258,0.14825
+sample_circuit.json,Economy,0.21291,0.21361,0.22258,0.14825
+sample_circuit.json,Safety,0.21291,0.21361,0.22258,0.14825

@@ -10,6 +10,7 @@ install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
     python -m unittest discover -s tests -t . -p "test_m1_*.py" -v     # 78 tests
     python -m experiments.exp1_bfs_dfs                                  # Experiment 1
     python -m experiments.exp2_dijkstra_astar                           # Experiment 2
+    python -m experiments.challenge2_presets                            # Challenge 2 (presets + weight sweep)
     python -m experiments.graphgen                                      # rewrite data/*.json
     python -m gui.route_planner [data/sample_circuit.json]              # Route Planner screen (needs pygame-ce)
 
@@ -21,9 +22,11 @@ install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
                   routing.py (Dijkstra, A*, planRoute, comparePresets), navigator.py (facade)
     data/         sample_circuit.json (10 checkpoints, 2 shortcuts, cycle, dead end,
                   2 fuel stations, nitro, one-way road), demo_presets.json (4 presets -> 4 routes)
-    report/       screenshots/ (tests passing + Route Planner runs, for the report's testing section)
+    report/       screenshots/ (tests passing + Route Planner runs, for the report's testing section),
+                  member1_sections.md (Member 1 report text: 4.1, Acts 1-2, Exp 1-2, Challenge 2)
     gui/          planner_state.py (screen logic, no pygame), route_planner.py (pygame screen)
-    experiments/  graphgen.py, exp1_bfs_dfs.py, exp2_dijkstra_astar.py, results/
+    experiments/  graphgen.py, exp1_bfs_dfs.py, exp2_dijkstra_astar.py, challenge2_presets.py,
+                  results/ (raw + summary CSVs and charts for Exp 1, Exp 2, Challenge 2)
     tests/        test_m1_*.py (+ m1_helpers.py with independent reference algorithms)
 
 ## API for teammates

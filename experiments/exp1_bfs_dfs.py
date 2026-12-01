@@ -16,6 +16,7 @@ Run         python -m experiments.exp1_bfs_dfs [--sizes 500 1000 ...] [--runs 5]
 Output      experiments/results/exp1_raw.csv, exp1_summary.csv, exp1_*.png
 """
 import argparse
+import os
 import heapq
 import time
 
@@ -97,7 +98,7 @@ def main():
                 ax.plot(*zip(*pts), ls, marker="o", label=f"{alg} {d}")
         ax.set_xlabel("V + E"); ax.set_ylabel("mean runtime (ms)")
         ax.set_title("Exp 1: BFS/DFS runtime vs V+E"); ax.legend(fontsize=7); ax.grid(alpha=.3)
-        fig.tight_layout(); fig.savefig(f"{__file__.rsplit('/', 1)[0]}/results/exp1_runtime.png", dpi=150)
+        fig.tight_layout(); fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "exp1_runtime.png"), dpi=150)
 
 
 if __name__ == "__main__":

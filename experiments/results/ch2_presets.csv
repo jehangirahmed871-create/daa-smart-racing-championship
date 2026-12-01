@@ -1,0 +1,9 @@
+circuit,preset,route_vertices,route_edges,cost,distance,time,fuel,difficulty_x_dist,obstacle,lap_distance,lap_fuel,lap_edges,lap_time,lap_found,lap_cost
+demo_presets.json,Balanced,0-4-5,6-7,0.94214,100.0,90.0,33.0,200.0,0.0,,,,,,
+demo_presets.json,Speed,0-1-5,0-1,0.92286,80.0,60.0,56.0,400.0,0.0,,,,,,
+demo_presets.json,Economy,0-3-5,4-5,0.80886,110.0,100.0,19.2,330.0,0.0,,,,,,
+demo_presets.json,Safety,0-2-5,2-3,0.37143,140.0,140.0,50.0,140.0,0.0,,,,,,
+sample_circuit.json,Balanced,0-11,11,0.21291,84.8,67.8,11.22,169.6,0.0,1350.0,186.82,12,1151.9,True,3.59708
+sample_circuit.json,Speed,0-11,11,0.21361,84.8,67.8,11.22,169.6,0.0,1350.0,186.82,12,1151.9,True,3.58663
+sample_circuit.json,Economy,0-11,11,0.22258,84.8,67.8,11.22,169.6,0.0,1323.7,186.92,11,1161.0,True,3.6973
+sample_circuit.json,Safety,0-11,11,0.14825,84.8,67.8,11.22,169.6,0.0,1350.0,186.82,12,1151.9,True,2.69977
