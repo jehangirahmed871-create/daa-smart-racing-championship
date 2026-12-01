@@ -105,7 +105,8 @@ class Action:
 
 
 class GridRace:
-    def __init__(self, circuit, laps=2, time_limit=None, planner="dp", budget=10, on_step=None):
+    def __init__(self, circuit, laps=2, time_limit=None, planner="dp", budget=10,
+                 on_step=None, manual_player=False):
         if planner not in ("dp", "greedy") or type(budget) is not int or budget < 0:
             raise ValueError("Choose dp or greedy and a nonnegative integer budget")
         self.nav = Navigator(loadGraph(circuit))
@@ -120,6 +121,54 @@ class GridRace:
         self.limit = self.cars[0].time_limit
         self.now = 0.0
         self.actions = {}
+        self.manual_player = manual_player
+        self.awaiting_player = False
+        self._processed_time = False
+
+    def choose_road(self, edge_id):
+        """Commit the human driver's next road at a paused intersection."""
+        if not self.awaiting_player:
+            raise ValueError("Player is not choosing a road")
+        car = self.cars[0]
+        edge = self.nav.graph.edge(edge_id)
+        if edge.is_blocked or not edge.can_leave(car.current_vertex):
+            raise ValueError("Road is closed or has the wrong direction")
+        trip = Traversal.enter(edge, car.boost_remaining)
+        if trip.fuel_used(trip.duration) > car.fuel_ticks:
+            raise ValueError("Insufficient fuel")
+        car._emit("depart", edge=edge.id, reason="player")
+        self.actions[0] = Action("drive", road_arrival(self.now, trip.duration),
+                                 edge.id, trip, self.now)
+        self.awaiting_player = False
+
+    def player_refuel(self):
+        if not self.awaiting_player:
+            raise ValueError("Player is not at an intersection")
+        car = self.cars[0]
+        amount = available_purchase(self.nav.graph, car.current_vertex,
+                                    car.fuel_ticks, car._bought_here)
+        if not amount:
+            raise ValueError("No fuel available here")
+        self.actions[0] = Action("pit", self.now + STOP_SECONDS, purchase=amount)
+        self.awaiting_player = False
+
+    def player_nitro(self):
+        if not self.awaiting_player:
+            raise ValueError("Player is not at an intersection")
+        self.cars[0].activate_nitro()
+
+    def player_wait(self):
+        """Wait until a scheduled change or boost expiry permits progress."""
+        if not self.awaiting_player:
+            raise ValueError("Player is not at an intersection")
+        car = self.cars[0]
+        due = car._recovery_time()
+        if due is None:
+            car._end("DNF", "no recoverable route")
+        else:
+            car._emit("wait", until=due, reason="player")
+            self.actions[0] = Action("wait", due)
+        self.awaiting_player = False
 
     def _dispatch(self, car):
         decision = car.decide(self.nav)
@@ -160,8 +209,11 @@ class GridRace:
             car._bought_here = True
             car._emit("refuel", purchased=action.purchase / FUEL_SCALE, fuel=car.fuel)
 
-    def run(self):
-        while any(car.result is None for car in self.cars):
+    def step(self):
+        """Advance to the next decision or scheduled change for an interactive UI."""
+        if self.awaiting_player:
+            return
+        if not self._processed_time:
             for batch in self.events.batches_until(self.now):
                 if self.on_step:
                     self.on_step(dict(time=batch[0].at, op="events", batch=batch))
@@ -171,20 +223,46 @@ class GridRace:
                 action = self.actions.get(car.id)
                 if action and action.due == self.now:
                     self._complete(car, self.actions.pop(car.id))
-            for car in self.cars:
-                if car.result is not None:
-                    continue
-                action = self.actions.get(car.id)
-                if self.now == self.limit:
-                    if action and action.kind == "drive":
-                        car.fuel_ticks -= action.trip.fuel_used(self.now - action.start)
-                    car._end("DNF", "time limit")
-                    self.actions.pop(car.id, None)
-                elif action is None:
+            self._processed_time = True
+        for car in self.cars:
+            if car.result is not None:
+                continue
+            action = self.actions.get(car.id)
+            if self.now == self.limit:
+                if action and action.kind == "drive":
+                    car.fuel_ticks -= action.trip.fuel_used(self.now - action.start)
+                car._end("DNF", "time limit")
+                self.actions.pop(car.id, None)
+            elif action is None:
+                if self.manual_player and car.id == 0:
+                    self.awaiting_player = True
+                else:
                     self._dispatch(car)
-            if self.actions:
-                times = [a.due for a in self.actions.values()]
-                times.extend(t for t in (self.events.next_time, self.limit) if t is not None)
-                self.now = min(times)
-        return sorted(self.cars, key=lambda c: (
-            c.result.status != "finished", -len(c.lap_times), -c.checkpoint_index, c.result.elapsed, c.id))
+        if self.awaiting_player:
+            return
+        if self.actions:
+            times = [a.due for a in self.actions.values()]
+            times.extend(t for t in (self.events.next_time, self.limit) if t is not None)
+            self.now = min(times)
+            self._processed_time = False
+
+    def run(self):
+        if self.manual_player:
+            raise ValueError("Interactive races advance with step() and player commands")
+        while not self.complete:
+            self.step()
+        return self.race_order()
+
+    @property
+    def complete(self):
+        return all(car.result is not None for car in self.cars)
+
+    def race_order(self):
+        """Classify finishers, then running cars by progress, then DNFs."""
+        def position(car):
+            if car.result is not None and car.result.status == "finished":
+                return (0, car.result.elapsed, car.id)
+            group = 1 if car.result is None else 2
+            return (group, -len(car.lap_times), -car.checkpoint_index, car.elapsed, car.id)
+
+        return sorted(self.cars, key=position)

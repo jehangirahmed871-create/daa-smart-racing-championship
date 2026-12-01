@@ -13,9 +13,24 @@ install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
     python -m experiments.graphgen                                      # rewrite data/*.json
     python -m gui.route_planner [data/sample_circuit.json]              # Route Planner screen (needs pygame-ce)
 
+## Member 2 experiments
+
+Run the two studies from the repository root with Python 3.10 or newer.
+
+```bash
+python -m experiments.exp3_dp_greedy
+python -m experiments.exp4_event_queue
+```
+
+Each command checks correctness, performs a warm-up, measures seven runs per case and writes CSVs to `experiments/results/`. With matplotlib installed it also generates a chart. Use `--output-dir` for a fresh run if you want to keep the published measurements, or `--help` to change the seed, sizes or repeat count. See the [experiment report with tables and charts](report/member2_experiments.md).
+
 ## Member 2 headless race
 
 ### Four-racer championship circuits
+
+### Racing Screen
+
+From the repository root, run `python -m gui.racing data/harbor_loop.json` with pygame-ce installed. The screen draws four moving cars on the shared circuit. At each intersection the player chooses an outgoing road with the arrow keys and confirms with Enter. R buys the maximum legal amount at an active station, Space activates one nitro charge, W waits until a scheduled change permits progress, Tab changes playback speed, and Esc exits. The right panel shows time, lap, required checkpoint, fuel, nitro, road choices and event notifications. The game clock pauses while the player chooses a road. Opponents, event scheduling, pit stops and shared pickups use the same GridRace implementation as the headless CLI.
 
 Run from the repository root. The headless player follows the selected resource planner. Each entry in the standings includes its strategy, result, race time and remaining fuel.
 
