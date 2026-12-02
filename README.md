@@ -1,10 +1,26 @@
 # Smart Racing Championship
 
+Design and Analysis of Algorithms, Fall 2026, Section SE-C.
+Jehangir Ahmed 24I-3143 (Member 1, Navigator), Ahmed Tanweer 23I-3019 (Member 2, Strategist),
+Abdul Wadood 24I-3055 (Member 3, Architect).
+
+**Submission contents.** Source code and game (`main.py`, `graph/`, `race/`, `trackgen/`,
+`championship/`, `gui/`, `common/`), circuit data (`data/`), tests (`tests/`), experiment scripts
+with raw and summary results and charts (`experiments/`, `experiments/results/`), and the
+technical report `report/Smart_Racing_Championship_Report.pdf` (rebuild it with
+`py report/build_report.py`; screenshots are in `report/screenshots/`).
+
+## Setup
+Python 3.10+ (tested with 3.14). Install the libraries once:
+
+    python -m pip install -r requirements.txt
+
+Windows: use `py` instead of `python`, run every command from this folder (the one with
+`main.py`), and install the GUI library as `pygame-ce` (not `pygame`).
+
 Member 1 supplies the Navigator, Route Planner screen and Experiments 1–2.
 Member 2 supplies the headless race engine, opponent strategies, resource planners and race events.
-Python 3.10+, standard library only (matplotlib optional for charts, pygame-ce for the GUI).
-Windows: use `py` instead of `python`, run everything from INSIDE the smart_racing folder, and
-install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
+Member 3 supplies track generation, ranking, the championship, the Main Menu, Algorithm Lab and dashboard.
 
 ## Run
     python main.py                                                       # Main Menu and all game modes
