@@ -6,7 +6,7 @@ Both studies ran on an Intel Core i3-1115G4 (two cores, four logical CPUs), x86-
 
 ## Experiment 3 — How much pickup benefit does greedy give up?
 
-At a branch, a pickup offers a benefit score and costs whole seconds of extra driving. Both race planners receive the same available items and detour budget. Each item can be taken once. This study uses the single-budget version of the planning problem. During a race the planner can also constrain the number of free nitro slots.
+**Objective.** At a branch, a pickup offers a benefit score and costs whole seconds of extra driving. Both race planners receive the same available items and detour budget. Each item can be taken once. This study uses the single-budget version of the planning problem. During a race the planner can also constrain the number of free nitro slots.
 
 **Inputs and procedure.** The three hand-worked cases below use the assignment example and the team's two counterexamples. For the size sweep, we drew integer costs uniformly from 0–12 seconds and benefits from 0–40 points. The first 6, 12, 24, 48 and 96 items from the same seeded list were each tested with budgets of 0, 10, 40 and 100 seconds. The race's `select_pickups` function ran with step emission disabled. Its timings include input validation, sorting, planner initialization and reconstruction. Solver order rotated between repetitions. For up to 12 items we also timed independent enumeration of every subset. Outside the timer we checked that the returned IDs were distinct, fit the budget, and summed to the reported cost and benefit.
 
@@ -33,11 +33,13 @@ In the assignment example A has the best ratio, 5 points per second. Taking it l
 
 **Complexity and limits.** For `m` items and integer budget `B`, DP evaluates exactly `m × (B + 1)` cells, excluding the initial row. Keeping all rows for reconstruction takes O((m + 1)(B + 1)) space. Its preliminary item-ID sort can also take O(m log m) time. Greedy sorts by benefit per second and scans the result, taking O(m log m) time for these bounded integers. Exhaustive search checks 2^m subsets and may visit m items per subset, which is why the cutoff was 12. The generated cases share a single random list, so their loss frequency only describes this workload. For race advice where every benefit point counts, DP provides an exact selection under the chosen budget. Greedy took less time at the largest budget and sometimes left achievable benefit on the table.
 
+**Conclusion.** DP is the right planner for pickups: it returned the exhaustive optimum on every small case, while greedy was strictly worse on the assignment example, both team examples and 4 of the 20 generated cases. DP's work is exactly m × (B + 1) cells and stayed under 3 ms at 96 pickups with budget 100, so it is fast enough to run at every branch during a race.
+
 [Individual timings, selections and counters](../experiments/results/exp3_raw.csv) · [Full summary](../experiments/results/exp3_summary.csv)
 
 ## Experiment 4 — What does it cost to schedule and fire track events?
 
-The race uses a binary min-heap ordered by trigger time, lower numerical priority, then insertion sequence. This experiment measures heap insertion and extraction and checks what players would experience when several events are due together.
+**Objective.** The race uses a binary min-heap ordered by trigger time, lower numerical priority, then insertion sequence. This experiment measures heap insertion and extraction and checks what players would experience when several events are due together.
 
 **Inputs and procedure.** For each count below we sampled event kinds uniformly from the six race rules. Trigger times were uniform integers in `0 .. floor(n/4) − 1`, so many events shared a timestamp. Each kind used a valid target from `data/demo_race.json`. Both workloads received the same initial events.
 
@@ -59,6 +61,8 @@ The race uses a binary min-heap ordered by trigger time, lower numerical priorit
 All five replays matched. At 32,768 initial events, 29,492 activations and 19,616 expiries fired. There were 18,822 adjacent pairs sharing both timestamp and priority, where sequence decided the order. The queue made 52,384 pushes and 52,384 pops. The 3,276 cancelled activations accounted for the difference between physical pops and events delivered. Each retained its heap slot until it reached the top and generated no expiry.
 
 **Complexity and limits.** A push or pop can sift through O(log n) heap levels. At the smallest and largest sizes, insertion averaged 2.09 and 2.28 key comparisons per event, while extraction averaged 9.23 and 25.03. On these randomly ordered inputs most insertions moved only a short distance. Extraction repeatedly moved a replacement down the heap, often comparing both children. The worst-case bound for filling and draining n entries is O(n log n). Lazy cancellation costs expected O(1) to mark in the pending dictionary and retains memory until extraction. The live dispatch time also depends on how many effects overlap on each target. These results describe a single circuit and an up-front schedule. The race also spends time moving cars and replanning routes.
+
+**Conclusion.** The binary heap fired every replay in exact (triggerTime, priority, insertionSequence) order, including equal timestamps, cancellations and expiries. Comparisons per operation grew logarithmically, as expected, and even 32,768 scheduled events were dispatched in under half a second (about 15 µs per scheduled event), so event processing costs almost nothing during a race.
 
 [Individual timings and operation counts](../experiments/results/exp4_raw.csv) · [Full summary](../experiments/results/exp4_summary.csv) · [Ordering, cancellation and expiry counts](../experiments/results/exp4_queue_checks.csv)
 
