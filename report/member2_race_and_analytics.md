@@ -111,3 +111,26 @@ suite (`-p "test_*.py"`) runs 191 tests on the merged `main`.
 | road closure during the race | `test_blocked_return`, `test_shortcut_fallback_distance_reroute_and_fixed_detour`, `test_player_can_wait_for_a_blocked_road_to_reopen` |
 | opponents 1-3 | `test_shortcut_fallback_distance_reroute_and_fixed_detour`, `test_opponents_buy_at_the_first_on_route_station_below_threshold`, `test_minimum_distance_can_choose_a_slower_road` |
 | championship standings | `test_each_championship_tie_breaker`, `test_real_two_lap_rounds_accumulate_points_once`, `test_heap_matches_full_sort_for_repeated_scores` |
+
+## Screenshots
+
+### Earlier phase (Member 2's original circuits, before integration)
+
+| File | Shows |
+|---|---|
+| `screenshots/05_live_top_k.png` | live top-k panel with projected points during a race |
+| `screenshots/06_championship_result.png` | completed championship on the original Member 2 circuits |
+
+### Final integrated build (team circuit Lakeside Oval, `py -m gui.racing --championship`)
+
+Taken in order during one race (round 1 of 3, 2 laps, speed 4x). The player is YOU (green); the opponents are FIXED (orange), SHORTCUT (blue) and DISTANCE (pink).
+
+| File | Race time | Shows |
+|---|---|---|
+| `screenshots/m2_racing_lakeside_oval_1_start.png` | 0.0 s | all four cars on Start with 100 fuel and 1 nitro; the top-3 panel shows confirmed points (0 for everyone) before the race begins |
+| `screenshots/m2_racing_lakeside_oval_2_no_fuel_here.png` | 5.8 s | pressing R away from a station is refused ("No fuel available here"); the panel has switched to projected points |
+| `screenshots/m2_racing_lakeside_oval_3_choose_road.png` | 10.5 s | the player picks the next legal road from the list, with its fuel cost |
+| `screenshots/m2_racing_lakeside_oval_4_pit_stop_shortcut_event.png` | 15.5 s | a pit stop at a fuel station (fuel back to 100.0); the shortcut event at 12 s closed the 6-7 shortcut (red) |
+| `screenshots/m2_racing_lakeside_oval_5_overtake_standings_change.png` | 24.1 s | after the stop the opponents pass the player, and the projected top 3 updates at once (FIXED, SHORTCUT, DISTANCE) |
+| `screenshots/m2_racing_lakeside_oval_6_road_blockage_event.png` | 40.9 s | the event log shows a road blockage (25 s) and a speed restriction (40 s); blocked roads are drawn red |
+| `screenshots/m2_racing_lakeside_oval_7_top4_with_k.png` | 77.9 s | K pressed to show the top 4 instead of 3; oil spill and speed-restriction events from the heap are listed in trigger order |
