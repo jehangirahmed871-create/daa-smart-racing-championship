@@ -7,6 +7,8 @@ Windows: use `py` instead of `python`, run everything from INSIDE the smart_raci
 install the GUI library with `py -m pip install pygame-ce` (not `pygame`).
 
 ## Run
+    python main.py                                                       # Main Menu and all game modes
+    python -m unittest discover -s tests -t .                            # All tests
     python -m unittest discover -s tests -t . -p "test_m1_*.py" -v     # 78 tests
     python -m experiments.exp1_bfs_dfs                                  # Experiment 1
     python -m experiments.exp2_dijkstra_astar                           # Experiment 2
@@ -29,20 +31,20 @@ Each command checks correctness, performs a warm-up, measures seven runs per cas
 
 ### Racing Screen
 
-From the repository root, run either mode with pygame-ce installed.
+From the repository root, run `python main.py` with pygame-ce installed. Select **Quick Race** for the chosen circuit or **Start Championship** for the three-race series. Press Esc after a completed race or series to open the dashboard with those results. You can also launch the Racing Screen directly.
 
 ```bash
 python -m gui.racing data/harbor_loop.json
 python -m gui.racing --championship
 ```
 
-Championship mode plays Harbor Loop, Ridge Pass and Orchard Run in order. Each race defaults to two laps. Add `--laps 1` for a shorter demo. Press Enter between rounds to keep your score and move to the next circuit.
+Championship mode plays Lakeside Oval, Twin Peaks and Hairpin Drop in order. Each race defaults to two laps. Use Settings in the main menu or add `--laps 1` to the direct launch for a shorter demo. Press Enter between rounds to keep your score and move to the next circuit.
 
 At each intersection the player chooses an outgoing road with the arrow keys and confirms with Enter. R buys the maximum legal amount at an active station, Space activates one nitro charge, W waits for a usable road or resource, Tab changes playback speed, and Esc exits. The game clock pauses while the player chooses a road. Opponents, event scheduling, pit stops and shared pickups use the same `GridRace` implementation as the headless CLI.
 
 The right panel displays the championship top three by default. Press K to cycle through list sizes from one to four. At the start it shows points carried in from earlier rounds. As drivers reach checkpoints or receive results, it projects points from their positions. It confirms the points once every driver finishes or receives a DNF. DNFs receive zero points and there are zero bonus points.
 
-The dashboard can import `Championship`, `ranking_key` and `top_k` from `race.standings`. Call `championship.record(round_number, grid)` after a completed race to get the classified results. For confirmed leaders, pass `championship.entries.values()` to `top_k(entries, k)`. Sort with `key=ranking_key, reverse=True` for the same full order. To repeat the heap comparison, run `python -m experiments.live_top_k --output-dir /tmp/racing-top-k`. [Member 2 report](report/member2_race_and_analytics.md)
+The Racing Screen and dashboard use `championship.topk.top_k` and the shared championship comparator. Call `championship.record(round_number, grid)` on the race adapter after a completed race to get shared `RaceResult` rows. To repeat the heap comparison, run `python -m experiments.live_top_k --output-dir /tmp/racing-top-k`. [Member 2 report](report/member2_race_and_analytics.md)
 
 ### Four-racer headless races
 

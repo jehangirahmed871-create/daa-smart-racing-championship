@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pygame
 
+from championship.topk import top_k
 from race import CHAMPIONSHIP_CIRCUITS
 from race.grid import GridRace
-from race.standings import Championship, top_k
+from race.standings import Championship
 
 
 COLORS = ((66, 221, 157), (255, 174, 95), (125, 171, 255), (221, 137, 240))

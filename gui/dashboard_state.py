@@ -9,8 +9,7 @@ Shows the last race's results, the full standings and a top-k panel.
 Every ranking uses championship.comparator.Comparator (one total order).
 
 Data sources (no algorithm lives here):
-  * a Season filled from real races (the menu harvests the Racing Screen's
-    results through championship.scoring.from_round_rows), or
+  * a Season filled from the Racing Screen's completed rounds, or
   * demo_engine_season(): three headless races with the race engine
     (Member 2's race.grid.GridRace) on the three circuits, or
   * demo_synthetic_season(): a fixed 10-racer season (full points table,
@@ -22,7 +21,7 @@ import json
 from typing import Dict, List, Optional
 
 from championship.comparator import Comparator
-from championship.scoring import (FINISHED, DNF, RaceOutcome, Season, from_round_rows)
+from championship.scoring import FINISHED, DNF, RaceOutcome, Season
 from championship.sorting import SORTS
 from championship.topk import top_k
 
@@ -54,20 +53,17 @@ def demo_synthetic_season() -> Season:
     return s
 
 
-def demo_engine_season(circuit_paths, laps: int = 2) -> Optional[Season]:
+def demo_engine_season(circuit_paths, laps: int = 2) -> Season:
     """Three headless 4-racer races with the real race engine (if available)."""
-    try:
-        from race.grid import GridRace
-        from race.standings import classify
-    except Exception:
-        return None
+    from race.grid import GridRace
+    from race.standings import classify
     s = Season(dict(ENGINE_NAMES), "Engine season (headless)")
     for rid, path in enumerate(circuit_paths, 1):
         with open(path, "r", encoding="utf-8") as f:
             circuit = json.load(f)
         grid = GridRace(circuit, laps=laps)
         grid.run()
-        s.record(rid, from_round_rows(classify(rid, grid)), circuit.get("name", path))
+        s.record(rid, classify(rid, grid), circuit.get("name", path))
     return s
 
 

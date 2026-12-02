@@ -2,9 +2,9 @@ import json
 from pathlib import Path
 import unittest
 
+from championship.comparator import ranking_key
 from race import CHAMPIONSHIP_CIRCUITS
 from race.grid import GridRace
-from race.standings import ranking_key
 
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "harbor_loop.json"
@@ -110,7 +110,7 @@ class RacingScreenTests(unittest.TestCase):
         for number in range(1, 4):
             self.assertEqual(screen.round_number, number)
             self.assertEqual(sum(e.total_points for e in screen.leaders), 70 * (number - 1))
-            for _ in range(100):
+            for _ in range(200):
                 if screen.grid.complete:
                     break
                 if screen.grid.awaiting_player:
@@ -128,7 +128,7 @@ class RacingScreenTests(unittest.TestCase):
                     self.assertFalse(screen.grid.awaiting_player, screen.message)
                 screen.update(100)
                 expected = sorted(screen.championship.project(number, screen.grid),
-                                  key=ranking_key, reverse=True)
+                                  key=ranking_key)
                 self.assertEqual(screen.leaders, expected)
             self.assertTrue(screen.grid.complete)
             self.assertTrue(all(row.status == "finished" for row in screen.round_results))

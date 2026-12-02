@@ -6,10 +6,13 @@ from pathlib import Path
 import random
 from time import perf_counter_ns
 
+from championship.comparator import ranking_key
+from championship.scoring import ChampionshipEntry, POINTS_TABLE
+from championship.topk import top_k
 from experiments.common_exp import RESULTS, environment, timing_summary, write_csv
 from race import CHAMPIONSHIP_CIRCUITS
 from race.grid import GridRace
-from race.standings import Championship, ChampionshipEntry, POINTS, ranking_key, top_k
+from race.standings import Championship
 
 
 def season_entries():
@@ -26,7 +29,7 @@ def generated_entries(n, seed):
     profiles = []
     for _ in range(32):
         places = [rng.randint(1, 10) for _ in range(3)]
-        profiles.append((sum(POINTS[p - 1] for p in places), places.count(1),
+        profiles.append((sum(POINTS_TABLE[p - 1] for p in places), places.count(1),
                          sum(places), rng.randint(90, 160)))
     entries = [ChampionshipEntry(i, *rng.choice(profiles)) for i in range(n)]
     rng.shuffle(entries)
@@ -34,7 +37,7 @@ def generated_entries(n, seed):
 
 
 def full_sort(entries, k):
-    return sorted(entries, key=ranking_key, reverse=True)[:k]
+    return sorted(entries, key=ranking_key)[:k]
 
 
 def measure(dataset, entries, k, runs, seed):

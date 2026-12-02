@@ -2,7 +2,7 @@
 
 ## 4.2 Race rules and opponents
 
-Harbor Loop, Ridge Pass and Orchard Run each have ten ordered checkpoints and at least two designated shortcuts. Every race starts four drivers at Start with 100 fuel and one nitro charge. A driver can only enter an open road in a permitted direction and must have enough fuel for the entire traversal. Reaching a checkpoint only advances progress if it is the next required one. Crossing Finish counts a lap once the driver has visited every required checkpoint in order. Drivers return to Start before they can credit a checkpoint for the next lap. The second and subsequent lap times include that return drive. Each race defaults to two laps, and the engine accepts an optional time limit.
+Lakeside Oval, Twin Peaks and Hairpin Drop each have ten ordered checkpoints and at least two designated shortcuts. Every race starts four drivers at Start with 100 fuel and one nitro charge. A driver can only enter an open road in a permitted direction and must have enough fuel for the entire traversal. Reaching a checkpoint only advances progress if it is the next required one. Crossing Finish counts a lap once the driver has visited every required checkpoint in order. Drivers return to Start before they can credit a checkpoint for the next lap. The second and subsequent lap times include that return drive. Each race defaults to two laps, and the engine accepts an optional time limit.
 
 | Driver | Road choice | Refuelling |
 |---|---|---|
@@ -49,18 +49,18 @@ Cancellation removes the pending ID in expected O(1) time. The stale heap entry 
 | Ordered checkpoints | An early trip to Finish after skipping a checkpoint earns zero laps. A two-lap fixture validates the return-road time. |
 | Dynamic closures and fuel | A closed shortcut sends the shortcut driver back to the main route. The distance driver reroutes and the fixed driver uses its authored detour. Tests cover shared pickups, fuel exhaustion, unavailable services and expiry. |
 | DNF and scoring | With a 210-second deadline on Harbor Loop, one car finishes, three time out and only the finisher scores. Re-recording a completed round awards its points once. |
-| Playable championship | A Pygame test sends keyboard events through all three circuits, compares the panel with a full sort after each advance and verifies the final championship totals. |
+| Playable championship | Pygame tests drive all three circuits and compare the panel with a full sort. The main menu tests complete Quick Race and Championship, then compare the dashboard with the Racing Screen's confirmed results. |
 
-The two-lap integration replay, with Pygame controls driven by the headless player's route advice, produced these confirmed points.
+The two-lap replay on the integrated circuits produced these points with the headless player using its route advice.
 
-| Driver | Harbor Loop | Ridge Pass | Orchard Run | Total |
+| Driver | Lakeside Oval | Twin Peaks | Hairpin Drop | Total |
 |---|---:|---:|---:|---:|
-| Shortcut | 25 | 25 | 18 | 68 |
-| Player | 18 | 18 | 25 | 61 |
-| Minimum distance | 15 | 15 | 12 | 42 |
-| Fixed route | 12 | 12 | 15 | 39 |
+| Shortcut | 25 | 18 | 18 | 61 |
+| Player | 15 | 25 | 12 | 52 |
+| Fixed route | 12 | 12 | 25 | 49 |
+| Minimum distance | 18 | 15 | 15 | 48 |
 
-Run the full verification with `python -m unittest discover -s tests -t .` after installing pygame-ce. [Completed championship screenshot](screenshots/06_championship_result.png)
+Run the full verification with `python -m unittest discover -s tests -t .` after installing pygame-ce. [Completed championship screenshot from the original Member 2 circuits](screenshots/06_championship_result.png)
 
 ## Challenge 3 — Live top-k standings
 
@@ -74,12 +74,12 @@ The same `top_k` function that drives the panel was compared with Python's `sort
 
 | Entries | k | Heap mean (ms) | Full sort mean (ms) |
 |---:|---:|---:|---:|
-| 4 | 3 | 0.004345 | 0.001386 |
-| 1,024 | 3 | 0.427273 | 0.483582 |
-| 1,024 | 1,023 | 3.854900 | 0.515262 |
-| 8,192 | 3 | 4.108086 | 6.871277 |
-| 8,192 | 8,191 | 47.335846 | 7.217434 |
+| 4 | 3 | 0.00718 | 0.00132 |
+| 1,024 | 3 | 0.95026 | 0.56306 |
+| 1,024 | 1,023 | 14.07586 | 0.50287 |
+| 8,192 | 3 | 5.91895 | 6.19470 |
+| 8,192 | 8,191 | 141.44459 | 6.20390 |
 
-The four-car race's default top three took about four microseconds with the heap. Python's native full sort was faster on that grid. For 8,192 entries at k=3 the heap took about 60% of the full sort's mean time. Near k=n most entries have to be kept and extracted, so the bounded heap loses its small buffer advantage. These measurements compare the project's Python heap with CPython's native sort on one machine and one generated distribution. Use `python -m experiments.live_top_k --output-dir /tmp/racing-top-k` to repeat them.
+The four-car race's default top three took about seven microseconds with the shared counted heap. Python's native full sort was faster on that grid. For 8,192 entries at k=3 the two timings were close. Near k=n most entries have to be kept and extracted, so the bounded heap loses its small buffer advantage. The timings compare the shared Python heap and its per-comparison counters with CPython's native sort, which evaluates the equivalent ranking key once per entry. Use `python -m experiments.live_top_k --output-dir /tmp/racing-top-k` to repeat them.
 
 [Individual timing samples](../experiments/results/live_top_k_raw.csv) · [Full benchmark summaries](../experiments/results/live_top_k_summary.csv)
