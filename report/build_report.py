@@ -256,7 +256,7 @@ TITLE = """
     <tr><td>Ahmed Tanweer</td><td>Member 2, Strategist<br><small>race engine, DP/greedy resources, event heap</small></td><td>23I-3019</td></tr>
     <tr><td>Abdul Wadood</td><td>Member 3, Architect<br><small>track generation (MST, backtracking), sorting, championship</small></td><td>24I-3055</td></tr>
   </table>
-  <div class="meta">Submission: <code>24I-3143_23I-3019_24I-3055_SE-C.zip</code><br>05 December 2026</div>
+  <div class="meta">Submission: <code>24I-3143_23I-3019_24I-3055_C.zip</code><br>05 December 2026</div>
 </section>
 """
 

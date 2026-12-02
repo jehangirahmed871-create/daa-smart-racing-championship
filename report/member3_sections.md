@@ -21,7 +21,7 @@ Design and Analysis of Algorithms, Fall 2026, Section SE-C
 | Ahmed Tanweer | Member 2, Strategist (race engine, resources, events) | 23I-3019 |
 | Abdul Wadood | Member 3, Architect (track generation, ranking, championship) | 24I-3055 |
 
-Submission: `24I-3143_23I-3019_24I-3055_SE-C.zip`, 05 December 2026.
+Submission: `24I-3143_23I-3019_24I-3055_C.zip`, 05 December 2026.
 
 ---
 

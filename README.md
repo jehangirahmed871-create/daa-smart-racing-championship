@@ -4,11 +4,17 @@ Design and Analysis of Algorithms, Fall 2026, Section SE-C.
 Jehangir Ahmed 24I-3143 (Member 1, Navigator), Ahmed Tanweer 23I-3019 (Member 2, Strategist),
 Abdul Wadood 24I-3055 (Member 3, Architect).
 
-**Submission contents.** Source code and game (`main.py`, `graph/`, `race/`, `trackgen/`,
+**Submission contents.** Windows executable (`executable/`), source code and game (`main.py`, `graph/`, `race/`, `trackgen/`,
 `championship/`, `gui/`, `common/`), circuit data (`data/`), tests (`tests/`), experiment scripts
 with raw and summary results and charts (`experiments/`, `experiments/results/`), and the
 technical report `report/Smart_Racing_Championship_Report.pdf` (rebuild it with
 `py report/build_report.py`; screenshots are in `report/screenshots/`).
+
+## Play the game
+
+* **Without Python (Windows):** double-click `executable/SmartRacingChampionship.exe` (included in the
+  submission ZIP; rebuild it with `build_exe.bat`).
+* **From source:** double-click `run_game.bat`, or run `python main.py` (setup below).
 
 ## Setup
 Python 3.10+ (tested with 3.14). Install the libraries once:
