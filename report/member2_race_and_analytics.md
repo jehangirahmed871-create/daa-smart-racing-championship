@@ -83,3 +83,31 @@ The same `top_k` function that drives the panel was compared with Python's `sort
 The four-car race's default top three took about seven microseconds with the shared counted heap. Python's native full sort was faster on that grid. For 8,192 entries at k=3 the two timings were close. Near k=n most entries have to be kept and extracted, so the bounded heap loses its small buffer advantage. The timings compare the shared Python heap and its per-comparison counters with CPython's native sort, which evaluates the equivalent ranking key once per entry. Use `python -m experiments.live_top_k --output-dir /tmp/racing-top-k` to repeat them.
 
 [Individual timing samples](../experiments/results/live_top_k_raw.csv) · [Full benchmark summaries](../experiments/results/live_top_k_summary.csv)
+
+## Testing (Member 2)
+
+`python -m unittest discover -s tests -t . -p "test_m2_*.py" -v` runs **55 tests, all passing**. The full
+suite (`-p "test_*.py"`) runs 191 tests on the merged `main`.
+
+| Spec 9.1 item | Test(s) |
+|---|---|
+| insufficient fuel | `test_insufficient_fuel_rejects_departure_and_offers_recovery` |
+| full tank, unavailable station | `test_full_tank_and_unavailable_station`, `test_accepted_stop_finishes_during_outage`, `test_interrupted_refuel_never_credits_purchase` |
+| capacity limit | `test_station_limit_granularity_and_one_purchase_per_visit`, `test_pickup_capacity_and_availability` |
+| zero-cost pickup | `test_free_items_and_ratio_ties`, `test_zero_time_road_charges_normal_fuel` |
+| infeasible plan | `test_infeasible_recovery_terminates_with_reachable_station_cycle`, `test_refuelling_against_every_purchase` |
+| DP matches exhaustive search | `test_small_cases_against_all_subsets`, `test_refuelling_against_every_purchase` |
+| greedy strictly worse (A/B/C + 2 team cases) | `test_three_greedy_counterexamples` |
+| recommendations feasible in gameplay | `test_advice_replays_as_legal_player_actions`, `test_feasible_fuel_detour_with_station` |
+| simultaneous events, deterministic ties | `test_same_time_priority_sequence_and_default_expiries`, `test_fractional_expiry_joins_the_same_timestamp_batch`, `test_finish_entered_edge_and_route_once_after_simultaneous_changes` |
+| cancellation (lazy deletion) | `test_lazy_cancellation_does_not_create_an_expiry` |
+| expiration | `test_collected_booster_and_its_old_expiries`, `test_exact_arrival_expiry_precedes_collection`, `test_partial_boost_then_expiry_mid_edge` |
+| missing / invalid targets | `test_invalid_targets_values_and_times_leave_queue_untouched` |
+| overlapping effects | `test_overlap_restores_original_road_modifiers`, `test_independent_blockages_override_open_shortcut`, `test_last_active_station_command_wins_in_trigger_order` |
+| all six event kinds, replay determinism | `test_demo_replays_identically_and_uses_all_six_event_kinds`, `test_complete_tracks_and_reproducible_four_car_races` |
+| complete race, multiple laps | `test_two_laps_include_the_return_road`, `test_keyboard_race_and_standings_across_all_three_circuits` |
+| ordered checkpoints | `test_order_and_early_finish`, `test_checkpoint_prefix_then_wait_for_reopening` |
+| DNF / time limit | `test_timeout_mid_edge`, `test_timeout_charges_distance_and_keeps_last_vertex`, `test_finished_cars_score_and_timed_out_cars_get_zero`, `test_deadline_during_wait_does_not_fire_later_reopening` |
+| road closure during the race | `test_blocked_return`, `test_shortcut_fallback_distance_reroute_and_fixed_detour`, `test_player_can_wait_for_a_blocked_road_to_reopen` |
+| opponents 1-3 | `test_shortcut_fallback_distance_reroute_and_fixed_detour`, `test_opponents_buy_at_the_first_on_route_station_below_threshold`, `test_minimum_distance_can_choose_a_slower_road` |
+| championship standings | `test_each_championship_tie_breaker`, `test_real_two_lap_rounds_accumulate_points_once`, `test_heap_matches_full_sort_for_repeated_scores` |
