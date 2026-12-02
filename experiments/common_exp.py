@@ -15,9 +15,9 @@ def environment():
             "processor": platform.processor() or "n/a"}
 
 
-def write_csv(name, rows, fieldnames=None):
-    os.makedirs(RESULTS, exist_ok=True)
-    path = os.path.join(RESULTS, name)
+def write_csv(name, rows, fieldnames=None, *, directory=RESULTS):
+    os.makedirs(directory, exist_ok=True)
+    path = os.path.join(directory, name)
     if not rows:
         return path
     fieldnames = fieldnames or list(rows[0].keys())
@@ -33,6 +33,11 @@ def stats(values):
     return {"mean": statistics.fmean(vals), "median": statistics.median(vals),
             "std": statistics.pstdev(vals) if len(vals) > 1 else 0.0,
             "min": min(vals), "max": max(vals)}
+
+
+def timing_summary(times_ms):
+    values = stats(times_ms)
+    return {f"{measure}_ms": round(values[measure], 6) for measure in ("mean", "median", "std")}
 
 
 def quiet_gc():

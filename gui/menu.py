@@ -14,37 +14,29 @@ Menu items (Section 2.1):
   Instructions / Settings  (circuit, laps, dashboard sort method)
 
 Every sub-screen exposes handle_event(event) -> "back" | None and
-draw(surface) (+ optional update(dt)); this loop owns the window.  The Racing
-Screen is Member 2's gui/racing.py; if it is not installed on this branch the
-menu says so instead of crashing.
+draw(surface) (+ optional update(dt)); this loop owns the window.
 """
 from __future__ import annotations
 
 import json
 import os
-import sys
+from dataclasses import replace
 from typing import List, Optional
 
 import pygame
 
-from championship.scoring import Season, from_round_rows
+from championship.scoring import Season
 from graph import Navigator, loadGraph
 from gui import ui
 from gui.algorithm_lab import AlgorithmLabScreen
 from gui.dashboard import DashboardScreen
 from gui.dashboard_state import ENGINE_NAMES, METHODS, DashboardState
 from gui.lab_state import LabState
+from gui.racing import RacingScreen
 from gui.route_planner import RoutePlannerScreen
 from trackgen.circuits import CIRCUIT_FILES
 
 SIZE = (1180, 760)
-
-try:                                     # Member 2's Racing Screen (optional here)
-    from gui.racing import RacingScreen  # type: ignore
-    HAVE_RACING = True
-except Exception:                        # pragma: no cover - depends on the branch
-    RacingScreen = None
-    HAVE_RACING = False
 
 INSTRUCTIONS = [
     "GOAL  Win the championship: race the three circuits, score points, top the standings.",
@@ -90,8 +82,7 @@ class MainMenu:
         self.screen_obj = None          # active sub-screen (None = menu)
         self.mode = "menu"              # menu | screen | instructions | settings
         self.racing_kind = None         # "championship" | "quick"
-        self.message = "" if HAVE_RACING else \
-            "Racing Screen (Member 2) is not on this branch yet: races are disabled."
+        self.message = ""
         self.settings_row = 0
         self.running = True
 
@@ -116,9 +107,6 @@ class MainMenu:
 
     # ---- actions ------------------------------------------------------------
     def start_championship(self):
-        if not HAVE_RACING:
-            self.message = "Championship needs the Racing Screen (Member 2's gui/racing.py)."
-            return
         self.racing_kind = "championship"
         self.season = Season(dict(ENGINE_NAMES), "Championship")
         self.screen_obj = RacingScreen(self.circuits[0], self.size, laps=self.laps,
@@ -126,9 +114,6 @@ class MainMenu:
         self.mode = "screen"
 
     def quick_race(self):
-        if not HAVE_RACING:
-            self.message = "Quick Race needs the Racing Screen (Member 2's gui/racing.py)."
-            return
         self.racing_kind = "quick"
         self.screen_obj = RacingScreen(self.circuit, self.size, laps=self.laps)
         self.mode = "screen"
@@ -168,24 +153,17 @@ class MainMenu:
     def harvest_results(self, racing) -> int:
         """Copy classified results out of the Racing Screen into our Season.
         Returns the number of races recorded."""
-        champ = getattr(racing, "championship", None)
-        rounds = getattr(champ, "rounds", None) or {}
-        names = getattr(sys.modules.get("gui.racing"), "NAMES", None)
-        if names:
-            self.season.names.update({i: n for i, n in enumerate(names)})
-        recorded = 0
+        rounds = racing.championship.rounds
         if self.racing_kind == "quick":
-            if rounds:
-                rid = len(self.season.races) + 1
-                rows = list(rounds.values())[-1]
-                self.season.record(rid, from_round_rows(
-                    [_with_race_id(r, rid) for r in rows]), self.circuit_name())
-                recorded = 1
-        else:
-            for rnd, rows in sorted(rounds.items()):
-                self.season.record(rnd, from_round_rows(rows), self.circuit_name(rnd - 1))
-                recorded += 1
-        return recorded
+            if not rounds:
+                return 0
+            rid = max(self.season.races, default=0) + 1
+            rows = [replace(row, race_id=rid) for row in rounds[1]]
+            self.season.record(rid, rows, racing.circuit_name)
+            return 1
+        for rnd, rows in rounds.items():
+            self.season.record(rnd, rows, self.circuit_name(rnd - 1))
+        return len(rounds)
 
     def _leave_screen(self):
         obj = self.screen_obj
@@ -275,8 +253,7 @@ class MainMenu:
             self._draw_settings(surf)
         else:
             for i, (r, (label, _)) in enumerate(zip(self.button_rects(), self.items)):
-                enabled = HAVE_RACING or label not in ("Start Championship", "Quick Race")
-                ui.Button(r, label, None, enabled).draw(surf, i == self.selected)
+                ui.Button(r, label, None).draw(surf, i == self.selected)
         ui.text(surf, self.message, (W // 2, H - 52), 22, ui.WARN, center=True)
         ui.text(surf, "UP/DOWN + ENTER or click   LEFT/RIGHT circuit   ESC quit",
                 (W // 2, H - 24), 20, ui.DIM, center=True)
@@ -319,14 +296,6 @@ class MainMenu:
             self.draw(screen)
             pygame.display.flip()
         pygame.quit()
-
-
-def _with_race_id(row, rid):
-    try:
-        from dataclasses import replace
-        return replace(row, race_id=rid)
-    except Exception:
-        return row
 
 
 def main():

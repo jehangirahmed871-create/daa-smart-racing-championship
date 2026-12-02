@@ -92,10 +92,15 @@ class TestDashboard(unittest.TestCase):
 
 
 class TestMenu(unittest.TestCase):
-    def test_menu_opens_every_screen_and_returns(self):
+    @classmethod
+    def setUpClass(cls):
         import pygame
         pygame.init()
-        from gui.menu import MainMenu, HAVE_RACING
+        cls.addClassCleanup(pygame.quit)
+
+    def test_menu_opens_every_screen_and_returns(self):
+        import pygame
+        from gui.menu import MainMenu
         m = MainMenu()
         surf = pygame.display.set_mode(m.size)
         esc = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode="")
@@ -113,11 +118,78 @@ class TestMenu(unittest.TestCase):
         m.draw(surf)
         m.handle_event(esc)
         self.assertEqual(m.mode, "menu")
-        m.quick_race()
-        if not HAVE_RACING:
-            self.assertEqual(m.mode, "menu")
-            self.assertIn("Racing Screen", m.message)
-        pygame.quit()
+
+    def test_races_launched_from_menu_reach_the_dashboard(self):
+        import pygame
+        from championship.comparator import fields
+        from gui.menu import MainMenu
+
+        menu = MainMenu()
+        surface = pygame.Surface(menu.size)
+
+        def press(key):
+            menu.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key))
+
+        def finish_round():
+            screen = menu.screen_obj
+            for _ in range(250):
+                if screen.grid.complete:
+                    break
+                if screen.grid.awaiting_player:
+                    car = screen.grid.cars[0]
+                    choice = car.decide(screen.grid.nav)
+                    if choice.purchase:
+                        press(pygame.K_r)
+                    elif choice.edge is None:
+                        press(pygame.K_w)
+                    else:
+                        options = [edge.id for edge in screen.choices()]
+                        index = options.index(choice.edge)
+                        for _ in range((index - screen.selected) % len(options)):
+                            press(pygame.K_RIGHT)
+                        press(pygame.K_RETURN)
+                    self.assertFalse(screen.grid.awaiting_player, screen.message)
+                menu.update(100)
+            self.assertTrue(screen.grid.complete)
+            self.assertEqual([row.status for row in screen.round_results], ["finished"] * 4)
+            menu.draw(surface)
+            return screen
+
+        # Quick Race uses the selected track. Leaving early records no result.
+        menu.selected = 1
+        press(pygame.K_RIGHT)
+        press(pygame.K_RETURN)
+        self.assertEqual(menu.screen_obj.circuit_name, "Twin Peaks")
+        press(pygame.K_ESCAPE)
+        self.assertFalse(menu.season.races)
+        press(pygame.K_RETURN)
+        quick = finish_round()
+        press(pygame.K_ESCAPE)
+        self.assertEqual(menu.season.circuits, {1: "Twin Peaks"})
+        self.assertEqual(menu.season.races[1], list(quick.round_results))
+        self.assertTrue(menu.dashboard.topk_matches)
+        menu.draw(surface)
+        press(pygame.K_ESCAPE)
+
+        # Enter launches Championship from the menu and advances each completed round.
+        menu.selected = 0
+        press(pygame.K_RETURN)
+        for number, name in enumerate(("Lakeside Oval", "Twin Peaks", "Hairpin Drop"), 1):
+            self.assertEqual(menu.screen_obj.circuit_name, name)
+            championship = finish_round()
+            self.assertEqual(championship.round_number, number)
+            if number < 3:
+                press(pygame.K_RETURN)
+        press(pygame.K_k)
+        live_order = [fields(entry) for entry in championship.leaders]
+        press(pygame.K_ESCAPE)
+        self.assertEqual(len(menu.season.races), 3)
+        self.assertEqual(len(menu.season.all_results), 12)
+        self.assertEqual(menu.season.races, {n: list(rows) for n, rows
+                                          in championship.championship.rounds.items()})
+        self.assertEqual([fields(entry) for entry in menu.dashboard.standings], live_order)
+        self.assertTrue(menu.dashboard.agree and menu.dashboard.topk_matches)
+        menu.draw(surface)
 
 
 if __name__ == "__main__":

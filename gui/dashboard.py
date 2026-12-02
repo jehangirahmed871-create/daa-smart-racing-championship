@@ -42,12 +42,9 @@ class DashboardScreen:
             self._notify()
         elif ev.key == pygame.K_d:
             season = demo_engine_season(self.circuit_paths, self.laps)
-            if season is None:
-                st.message = "Race engine (Member 2) not available on this branch - press S."
-            else:
-                st.set_season(season)
-                st.message = f"Ran {len(season.races)} headless races with the race engine."
-                self._notify()
+            st.set_season(season)
+            st.message = f"Ran {len(season.races)} headless races with the race engine."
+            self._notify()
         return None
 
     def _notify(self):
