@@ -13,15 +13,15 @@ from `experiments/results/` and can be regenerated with the commands in the READ
 ## 1. Title page
 
 **Smart Racing Championship: The Algorithmic Racing Challenge**
-Design and Analysis of Algorithms, Fall 2026, Section `__`
+Design and Analysis of Algorithms, Fall 2026, Section SE-C
 
 | Member | Role | Registration no. |
 |---|---|---|
-| `__________` | Member 1, Navigator (graph model and routing) | 24I-`____` |
-| `__________` | Member 2, Strategist (race engine, resources, events) | 24I-`____` |
-| `__________` | Member 3, Architect (track generation, ranking, championship) | 24I-`____` |
+| Jehangir Ahmed | Member 1, Navigator (graph model and routing) | 24I-3143 |
+| Ahmed Tanweer | Member 2, Strategist (race engine, resources, events) | 23I-3019 |
+| Abdul Wadood | Member 3, Architect (track generation, ranking, championship) | 24I-3055 |
 
-Submission: `24I-XXXX_24I-YYYY_24I-ZZZZ_Section.zip`, 05 December 2026.
+Submission: `24I-3143_23I-3019_24I-3055_SE-C.zip`, 05 December 2026.
 
 ---
 
@@ -406,9 +406,9 @@ the full sort for every k from 0 to n+, including a racer-ID tie-break case.
 
 ## Testing (Member 3)
 
-`python -m unittest discover -s tests -t . -p "test_m3_*.py" -v` runs **57 tests, all
-passing**. The whole suite (`-p "test_*.py"`) runs 135 tests, all passing (Member 1's 78 +
-Member 3's 57).
+`python -m unittest discover -s tests -t . -p "test_m3_*.py" -v` runs **58 tests, all
+passing**. The whole suite (`-p "test_*.py"`) runs 191 tests on the merged `main`, all passing
+(Member 1's 78, Member 2's 55 and Member 3's 58).
 
 | Spec 9.1 item | Test(s) |
 |---|---|
@@ -581,8 +581,8 @@ backtrack.
 
 **Advanced challenges completed.** Challenge 1 (automatic generation, with rejected
 candidates; Member 3). Challenge 2 (multi-objective presets; Member 1). Challenge 3 (live
-top-k during the race; Member 2. It must call Member 3's comparator and `top_k` so that
-the whole game uses one ranking order; this is requested in the hand-off notes).
+top-k during the race; Member 2. The Racing Screen's live panel calls Member 3's `top_k`
+with the common comparator, so the whole game uses one ranking order).
 
 **Future improvements.** Generate circuits with elevation or bridges. Let the player choose a
 seed and shape in the menu and race the result immediately. Use incremental standings with a
